@@ -1,0 +1,515 @@
+USE master;
+GO
+
+IF EXISTS (SELECT name FROM sys.databases WHERE name = 'JuniorOSMSDB')
+BEGIN
+    ALTER DATABASE JuniorOSMSDB SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+    DROP DATABASE JuniorOSMSDB;
+END
+GO
+
+CREATE DATABASE JuniorOSMSDB;
+GO
+USE JuniorOSMSDB;
+GO
+
+CREATE TABLE Schools (
+    SerialNo    INT IDENTITY(1,1) PRIMARY KEY,
+    SchoolId    NVARCHAR(20)  NOT NULL UNIQUE,
+    SchoolName  NVARCHAR(200) NOT NULL,
+    Address     NVARCHAR(500) NULL,
+    Phone       NVARCHAR(20)  NULL,
+    Email       NVARCHAR(200) NULL,
+    LogoUrl     NVARCHAR(500) NULL,
+    CreatedAt   DATETIME2     NOT NULL DEFAULT GETDATE()
+);
+GO
+
+CREATE TABLE Users (
+    SerialNo        INT IDENTITY(1,1) PRIMARY KEY,
+    UserId          NVARCHAR(20)  NOT NULL UNIQUE,
+    SchoolId        NVARCHAR(20)  NOT NULL,
+    UserType        NVARCHAR(20)  NOT NULL,
+    FullName        NVARCHAR(200) NOT NULL,
+    Email           NVARCHAR(200) NULL,
+    Phone           NVARCHAR(20)  NULL,
+    PasswordHash    NVARCHAR(500) NOT NULL,
+    PasswordSalt    NVARCHAR(500) NOT NULL,
+    IsActive        BIT           NOT NULL DEFAULT 1,
+    FCMToken        NVARCHAR(500) NULL,
+    CreatedAt       DATETIME2     NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_Users_Schools FOREIGN KEY (SchoolId) REFERENCES Schools(SchoolId),
+    CONSTRAINT CHK_Users_Type   CHECK (UserType IN ('Admin', 'Teacher', 'Parent'))
+);
+GO
+
+CREATE TABLE Students (
+    SerialNo        INT IDENTITY(1,1) PRIMARY KEY,
+    StudentId       NVARCHAR(20)  NOT NULL UNIQUE,
+    SchoolId        NVARCHAR(20)  NOT NULL,
+    ParentUserId    NVARCHAR(20)  NULL,
+    FullName        NVARCHAR(200) NOT NULL,
+    DateOfBirth     DATE          NOT NULL,
+    Gender          NVARCHAR(10)  NULL,
+    ClassName       NVARCHAR(100) NULL,
+    Section         NVARCHAR(50)  NULL,
+    PhotoUrl        NVARCHAR(500) NULL,
+    IsActive        BIT           NOT NULL DEFAULT 1,
+    CreatedAt       DATETIME2     NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_Students_Schools FOREIGN KEY (SchoolId)     REFERENCES Schools(SchoolId),
+    CONSTRAINT FK_Students_Parent  FOREIGN KEY (ParentUserId) REFERENCES Users(UserId)
+);
+GO
+
+CREATE TABLE ClassTeachers (
+    SerialNo    INT IDENTITY(1,1) PRIMARY KEY,
+    TeacherId   NVARCHAR(20)  NOT NULL,
+    SchoolId    NVARCHAR(20)  NOT NULL,
+    ClassName   NVARCHAR(100) NOT NULL,
+    Section     NVARCHAR(50)  NULL,
+    IsActive    BIT           NOT NULL DEFAULT 1,
+    CreatedAt   DATETIME2     NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_ClassTeachers_Users   FOREIGN KEY (TeacherId) REFERENCES Users(UserId),
+    CONSTRAINT FK_ClassTeachers_Schools FOREIGN KEY (SchoolId)  REFERENCES Schools(SchoolId)
+);
+GO
+
+CREATE TABLE Attendance (
+    SerialNo        INT IDENTITY(1,1) PRIMARY KEY,
+    StudentId       NVARCHAR(20)  NOT NULL,
+    AttendanceDate  DATE          NOT NULL,
+    Status          NVARCHAR(20)  NOT NULL,
+    Mood            NVARCHAR(30)  NULL,
+    MarkedByUserId  NVARCHAR(20)  NOT NULL,
+    Notes           NVARCHAR(500) NULL,
+    CreatedAt       DATETIME2     NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_Attendance_Students FOREIGN KEY (StudentId)      REFERENCES Students(StudentId),
+    CONSTRAINT FK_Attendance_Teacher  FOREIGN KEY (MarkedByUserId) REFERENCES Users(UserId),
+    CONSTRAINT CHK_Attendance_Status  CHECK (Status IN ('Present', 'Absent', 'Leave')),
+    CONSTRAINT UQ_Attendance          UNIQUE (StudentId, AttendanceDate)
+);
+GO
+
+CREATE TABLE HealthCards (
+    SerialNo    INT IDENTITY(1,1) PRIMARY KEY,
+    StudentId   NVARCHAR(20)  NOT NULL,
+    VaccineName NVARCHAR(200) NOT NULL,
+    VaccineDate DATE          NULL,
+    Status      NVARCHAR(20)  NOT NULL DEFAULT 'Scheduled',
+    Notes       NVARCHAR(500) NULL,
+    CreatedAt   DATETIME2     NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_HealthCards_Students FOREIGN KEY (StudentId) REFERENCES Students(StudentId),
+    CONSTRAINT CHK_HealthCards_Status  CHECK (Status IN ('Done', 'Scheduled', 'Upcoming'))
+);
+GO
+
+CREATE TABLE Notifications (
+    SerialNo  INT IDENTITY(1,1) PRIMARY KEY,
+    UserId    NVARCHAR(20)   NOT NULL,
+    Title     NVARCHAR(200)  NOT NULL,
+    Body      NVARCHAR(1000) NOT NULL,
+    Type      NVARCHAR(50)   NOT NULL DEFAULT 'General',
+    IsRead    BIT            NOT NULL DEFAULT 0,
+    SentAt    DATETIME2      NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_Notifications_Users FOREIGN KEY (UserId) REFERENCES Users(UserId)
+);
+GO
+
+CREATE TABLE PasswordResetTokens (
+    SerialNo  INT IDENTITY(1,1) PRIMARY KEY,
+    UserId    NVARCHAR(20)  NOT NULL,
+    Token     NVARCHAR(500) NOT NULL,
+    ExpiresAt DATETIME2     NOT NULL,
+    IsUsed    BIT           NOT NULL DEFAULT 0,
+    CreatedAt DATETIME2     NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_ResetTokens_Users FOREIGN KEY (UserId) REFERENCES Users(UserId)
+);
+GO
+
+CREATE INDEX IX_Users_SchoolId     ON Users(SchoolId);
+CREATE INDEX IX_Users_UserType     ON Users(UserType);
+CREATE INDEX IX_Students_SchoolId  ON Students(SchoolId);
+CREATE INDEX IX_Students_DOB       ON Students(DateOfBirth);
+CREATE INDEX IX_Students_Parent    ON Students(ParentUserId);
+CREATE INDEX IX_Attendance_Date    ON Attendance(StudentId, AttendanceDate);
+CREATE INDEX IX_Notifications_User ON Notifications(UserId);
+GO
+
+-- =============================================
+-- ALL STORED PROCEDURES
+-- =============================================
+
+CREATE OR ALTER PROCEDURE sp_GenerateSchoolId
+    @NewSchoolId NVARCHAR(20) OUTPUT
+AS
+BEGIN
+    DECLARE @Year NVARCHAR(4) = CAST(YEAR(GETDATE()) AS NVARCHAR(4));
+    DECLARE @Count INT;
+    SELECT @Count = COUNT(*) FROM Schools;
+    SET @NewSchoolId = 'SCH-' + @Year + '-' + RIGHT('000' + CAST(@Count + 1 AS NVARCHAR), 3);
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_GenerateUserId
+    @UserType  NVARCHAR(20),
+    @SchoolId  NVARCHAR(20),
+    @NewUserId NVARCHAR(30) OUTPUT
+AS
+BEGIN
+    DECLARE @Prefix     NVARCHAR(5);
+    DECLARE @SchoolCode NVARCHAR(10);
+    DECLARE @Count      INT;
+    SET @Prefix = CASE @UserType
+        WHEN 'Admin'   THEN 'ADM'
+        WHEN 'Teacher' THEN 'TCH'
+        WHEN 'Parent'  THEN 'PAR'
+        ELSE 'USR'
+    END;
+    SET @SchoolCode = 'SCH' + RIGHT(@SchoolId, 3);
+    SELECT @Count = COUNT(*) FROM Users WHERE SchoolId = @SchoolId AND UserType = @UserType;
+    SET @NewUserId = @Prefix + '-' + @SchoolCode + '-' + RIGHT('000' + CAST(@Count + 1 AS NVARCHAR), 3);
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_GenerateStudentId
+    @SchoolId     NVARCHAR(20),
+    @NewStudentId NVARCHAR(30) OUTPUT
+AS
+BEGIN
+    DECLARE @SchoolCode NVARCHAR(10);
+    DECLARE @Count      INT;
+    SET @SchoolCode = 'SCH' + RIGHT(@SchoolId, 3);
+    SELECT @Count = COUNT(*) FROM Students WHERE SchoolId = @SchoolId;
+    SET @NewStudentId = 'STU-' + @SchoolCode + '-' + RIGHT('000' + CAST(@Count + 1 AS NVARCHAR), 3);
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_CreateUser
+    @SchoolId     NVARCHAR(20),
+    @UserType     NVARCHAR(20),
+    @FullName     NVARCHAR(200),
+    @Email        NVARCHAR(200),
+    @Phone        NVARCHAR(20),
+    @PasswordHash NVARCHAR(500),
+    @PasswordSalt NVARCHAR(500)
+AS
+BEGIN
+    IF EXISTS (SELECT 1 FROM Users WHERE Email = @Email AND SchoolId = @SchoolId)
+    BEGIN
+        SELECT -1 AS Result, 'Email already exists' AS Message, '' AS UserId;
+        RETURN;
+    END
+    DECLARE @UserId NVARCHAR(30);
+    EXEC sp_GenerateUserId @UserType = @UserType, @SchoolId = @SchoolId, @NewUserId = @UserId OUTPUT;
+    INSERT INTO Users (UserId, SchoolId, UserType, FullName, Email, Phone, PasswordHash, PasswordSalt)
+    VALUES (@UserId, @SchoolId, @UserType, @FullName, @Email, @Phone, @PasswordHash, @PasswordSalt);
+    SELECT 1 AS Result, 'Success' AS Message, @UserId AS UserId;
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_Login
+    @UserId   NVARCHAR(30),
+    @UserType NVARCHAR(20)
+AS
+BEGIN
+    SELECT u.SerialNo, u.UserId, u.SchoolId, u.UserType, u.FullName,
+           u.Email, u.Phone, u.PasswordHash, u.PasswordSalt, u.IsActive
+    FROM Users u
+    WHERE u.UserId = @UserId AND u.UserType = @UserType AND u.IsActive = 1;
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_RegisterStudent
+    @SchoolId     NVARCHAR(20),
+    @FullName     NVARCHAR(200),
+    @DateOfBirth  DATE,
+    @Gender       NVARCHAR(10),
+    @ClassName    NVARCHAR(100),
+    @Section      NVARCHAR(50),
+    @ParentUserId NVARCHAR(20) = NULL
+AS
+BEGIN
+    IF @ParentUserId IS NOT NULL
+    BEGIN
+        IF NOT EXISTS (SELECT 1 FROM Users WHERE UserId = @ParentUserId AND UserType = 'Parent')
+        BEGIN
+            SELECT -1 AS Result, 'Parent not found' AS Message, '' AS StudentId;
+            RETURN;
+        END
+    END
+    DECLARE @StudentId NVARCHAR(30);
+    EXEC sp_GenerateStudentId @SchoolId = @SchoolId, @NewStudentId = @StudentId OUTPUT;
+    INSERT INTO Students (StudentId, SchoolId, ParentUserId, FullName, DateOfBirth, Gender, ClassName, Section)
+    VALUES (@StudentId, @SchoolId, @ParentUserId, @FullName, @DateOfBirth, @Gender, @ClassName, @Section);
+    SELECT 1 AS Result, 'Success' AS Message, @StudentId AS StudentId;
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_GetUsers
+    @SchoolId NVARCHAR(20),
+    @UserType NVARCHAR(20) = NULL
+AS
+BEGIN
+    SELECT u.SerialNo, u.UserId, u.SchoolId, u.UserType, u.FullName,
+           u.Email, u.Phone, u.IsActive, u.CreatedAt
+    FROM Users u
+    WHERE u.SchoolId = @SchoolId
+      AND (@UserType IS NULL OR u.UserType = @UserType)
+    ORDER BY u.CreatedAt DESC;
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_GetUserById
+    @UserId NVARCHAR(20)
+AS
+BEGIN
+    SELECT u.SerialNo, u.UserId, u.SchoolId, u.UserType, u.FullName,
+           u.Email, u.Phone, u.IsActive, u.CreatedAt,
+           s.SchoolName,
+           (SELECT STRING_AGG(st.FullName, ', ')
+            FROM Students st WHERE st.ParentUserId = u.UserId AND st.IsActive = 1) AS Children
+    FROM Users u
+    JOIN Schools s ON u.SchoolId = s.SchoolId
+    WHERE u.UserId = @UserId;
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_GetStudents
+    @SchoolId NVARCHAR(20)
+AS
+BEGIN
+    SELECT s.SerialNo, s.StudentId, s.SchoolId, s.FullName, s.DateOfBirth,
+           s.Gender, s.ClassName, s.Section, s.PhotoUrl, s.ParentUserId,
+           s.IsActive, u.FullName AS ParentName
+    FROM Students s
+    LEFT JOIN Users u ON s.ParentUserId = u.UserId
+    WHERE s.SchoolId = @SchoolId AND s.IsActive = 1
+    ORDER BY s.FullName;
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_GetStudentsByTeacher
+    @TeacherId NVARCHAR(20)
+AS
+BEGIN
+    DECLARE @SchoolId NVARCHAR(20);
+    SELECT @SchoolId = SchoolId FROM Users WHERE UserId = @TeacherId;
+    SELECT s.StudentId, s.FullName, s.DateOfBirth, s.Gender,
+           s.ClassName, s.Section, s.PhotoUrl, s.ParentUserId,
+           u.FullName AS ParentName,
+           DATEDIFF(YEAR, s.DateOfBirth, GETDATE()) AS Age
+    FROM Students s
+    LEFT JOIN Users u ON s.ParentUserId = u.UserId
+    WHERE s.SchoolId = @SchoolId AND s.IsActive = 1
+    ORDER BY s.ClassName, s.FullName;
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_GetTodayBirthdays
+    @SchoolId NVARCHAR(20)
+AS
+BEGIN
+    SELECT s.StudentId, s.FullName, s.DateOfBirth, s.ClassName, s.Section,
+           s.PhotoUrl, s.SchoolId, s.ParentUserId,
+           DATEDIFF(YEAR, s.DateOfBirth, GETDATE()) AS Age
+    FROM Students s
+    WHERE s.SchoolId = @SchoolId AND s.IsActive = 1
+      AND MONTH(s.DateOfBirth) = MONTH(GETDATE())
+      AND DAY(s.DateOfBirth)   = DAY(GETDATE());
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_GetUpcomingBirthdays
+    @SchoolId NVARCHAR(20)
+AS
+BEGIN
+    SELECT s.StudentId, s.FullName, s.DateOfBirth, s.ClassName, s.Section,
+           s.PhotoUrl, s.SchoolId, s.ParentUserId,
+           DATEDIFF(YEAR, s.DateOfBirth, GETDATE()) AS Age,
+           DATEDIFF(DAY, CAST(GETDATE() AS DATE),
+               DATEFROMPARTS(
+                   CASE WHEN DATEFROMPARTS(YEAR(GETDATE()), MONTH(s.DateOfBirth), DAY(s.DateOfBirth)) < CAST(GETDATE() AS DATE)
+                        THEN YEAR(GETDATE()) + 1 ELSE YEAR(GETDATE()) END,
+                   MONTH(s.DateOfBirth), DAY(s.DateOfBirth)
+               )
+           ) AS DaysUntilBirthday
+    FROM Students s
+    WHERE s.SchoolId = @SchoolId AND s.IsActive = 1
+      AND MONTH(s.DateOfBirth) = MONTH(GETDATE())
+      AND DAY(s.DateOfBirth) > DAY(GETDATE())
+    ORDER BY DaysUntilBirthday;
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_CheckChildBirthday
+    @ParentUserId NVARCHAR(20)
+AS
+BEGIN
+    SELECT s.StudentId, s.FullName AS StudentName, s.DateOfBirth,
+           DATEDIFF(YEAR, s.DateOfBirth, GETDATE()) AS Age,
+           CASE WHEN MONTH(s.DateOfBirth) = MONTH(GETDATE()) AND DAY(s.DateOfBirth) = DAY(GETDATE())
+                THEN 1 ELSE 0 END AS HasBirthdayToday
+    FROM Students s
+    WHERE s.ParentUserId = @ParentUserId AND s.IsActive = 1;
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_SaveOTP
+    @UserId    NVARCHAR(20),
+    @OTP       NVARCHAR(10),
+    @ExpiresAt DATETIME2
+AS
+BEGIN
+    UPDATE PasswordResetTokens SET IsUsed = 1 WHERE UserId = @UserId AND IsUsed = 0;
+    INSERT INTO PasswordResetTokens (UserId, Token, ExpiresAt) VALUES (@UserId, @OTP, @ExpiresAt);
+    SELECT 1 AS Result;
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_VerifyOTP
+    @UserId NVARCHAR(20),
+    @OTP    NVARCHAR(10)
+AS
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM PasswordResetTokens
+        WHERE UserId = @UserId AND Token = @OTP AND IsUsed = 0 AND ExpiresAt > GETDATE()
+    )
+        SELECT 1 AS Result, 'OTP Valid' AS Message;
+    ELSE
+        SELECT -1 AS Result, 'Invalid or expired OTP' AS Message;
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_ResetPassword
+    @UserId       NVARCHAR(20),
+    @OTP          NVARCHAR(10),
+    @PasswordHash NVARCHAR(500),
+    @PasswordSalt NVARCHAR(500)
+AS
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM PasswordResetTokens
+        WHERE UserId = @UserId AND Token = @OTP AND IsUsed = 0 AND ExpiresAt > GETDATE()
+    )
+    BEGIN
+        SELECT -1 AS Result, 'Invalid or expired OTP' AS Message;
+        RETURN;
+    END
+    UPDATE Users SET PasswordHash = @PasswordHash, PasswordSalt = @PasswordSalt WHERE UserId = @UserId;
+    UPDATE PasswordResetTokens SET IsUsed = 1 WHERE UserId = @UserId AND Token = @OTP;
+    SELECT 1 AS Result, 'Password reset successful' AS Message;
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_Logout
+    @UserId NVARCHAR(20)
+AS
+BEGIN
+    UPDATE Users SET FCMToken = NULL WHERE UserId = @UserId;
+    SELECT 1 AS Result;
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_GetSchoolStats
+    @SchoolId NVARCHAR(20)
+AS
+BEGIN
+    SELECT
+        (SELECT COUNT(*) FROM Users    WHERE SchoolId = @SchoolId AND UserType = 'Teacher' AND IsActive = 1) AS TeacherCount,
+        (SELECT COUNT(*) FROM Users    WHERE SchoolId = @SchoolId AND UserType = 'Parent'  AND IsActive = 1) AS ParentCount,
+        (SELECT COUNT(*) FROM Students WHERE SchoolId = @SchoolId AND IsActive = 1)                          AS StudentCount;
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_LinkStudentToParent
+    @StudentId    NVARCHAR(20),
+    @ParentUserId NVARCHAR(20)
+AS
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM Students WHERE StudentId = @StudentId)
+    BEGIN SELECT -1 AS Result, 'Student not found' AS Message; RETURN; END
+    IF NOT EXISTS (SELECT 1 FROM Users WHERE UserId = @ParentUserId AND UserType = 'Parent')
+    BEGIN SELECT -1 AS Result, 'Parent not found' AS Message; RETURN; END
+    UPDATE Students SET ParentUserId = @ParentUserId WHERE StudentId = @StudentId;
+    SELECT 1 AS Result, 'Student linked to parent successfully' AS Message;
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_GetUserProfile
+    @UserId NVARCHAR(20)
+AS
+BEGIN
+    SELECT u.UserId, u.SchoolId, u.UserType, u.FullName, u.Email, u.Phone, u.IsActive, u.CreatedAt,
+           s.SchoolName,
+           (SELECT STRING_AGG(ct.ClassName + '-' + ISNULL(ct.Section,''), ', ')
+            FROM ClassTeachers ct WHERE ct.TeacherId = u.UserId AND ct.IsActive = 1) AS AssignedClasses,
+           (SELECT STRING_AGG(st.FullName, ', ')
+            FROM Students st WHERE st.ParentUserId = u.UserId AND st.IsActive = 1) AS Children
+    FROM Users u
+    JOIN Schools s ON u.SchoolId = s.SchoolId
+    WHERE u.UserId = @UserId;
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_SearchUsers
+    @SchoolId   NVARCHAR(20),
+    @SearchTerm NVARCHAR(200)
+AS
+BEGIN
+    SELECT SerialNo, UserId, SchoolId, UserType, FullName, Email, Phone, IsActive, CreatedAt
+    FROM Users
+    WHERE SchoolId = @SchoolId
+      AND (FullName LIKE '%' + @SearchTerm + '%' OR UserId LIKE '%' + @SearchTerm + '%' OR Email LIKE '%' + @SearchTerm + '%')
+    ORDER BY FullName;
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_DeactivateUser
+    @UserId NVARCHAR(20)
+AS
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM Users WHERE UserId = @UserId)
+    BEGIN SELECT -1 AS Result, 'User not found' AS Message; RETURN; END
+    UPDATE Users SET IsActive = 0 WHERE UserId = @UserId;
+    SELECT 1 AS Result, 'User deactivated' AS Message;
+END
+GO
+
+-- =============================================
+-- SAMPLE DATA
+-- =============================================
+DECLARE @SchoolId NVARCHAR(20);
+EXEC sp_GenerateSchoolId @NewSchoolId = @SchoolId OUTPUT;
+INSERT INTO Schools (SchoolId, SchoolName, Address, Phone, Email)
+VALUES (@SchoolId, 'Junior OSMS Playschool', '123 Sunshine Lane, Mumbai, Maharashtra 400001', '+91-9876543210', 'admin@juniorosms.com');
+
+DECLARE @AdminId NVARCHAR(30);
+EXEC sp_GenerateUserId @UserType = 'Admin', @SchoolId = @SchoolId, @NewUserId = @AdminId OUTPUT;
+INSERT INTO Users (UserId, SchoolId, UserType, FullName, Email, Phone, PasswordHash, PasswordSalt)
+VALUES (@AdminId, @SchoolId, 'Admin', 'Junior OSMS Admin', 'admin@juniorosms.com', '+91-9876543210',
+        '$2a$11$EuAnHA9W0dcxsFXB4uqdMOug8MJX7Ea1.OyYypnLbajAHZT.RwhjG', '$2a$11$EuAnHA9W0dcxsFXB4uqdMO');
+
+DECLARE @TeacherId NVARCHAR(30);
+EXEC sp_GenerateUserId @UserType = 'Teacher', @SchoolId = @SchoolId, @NewUserId = @TeacherId OUTPUT;
+INSERT INTO Users (UserId, SchoolId, UserType, FullName, Email, Phone, PasswordHash, PasswordSalt)
+VALUES (@TeacherId, @SchoolId, 'Teacher', 'Miss Priya Sharma', 'teacher@juniorosms.com', '+91-9876543211',
+        '$2a$11$EuAnHA9W0dcxsFXB4uqdMOug8MJX7Ea1.OyYypnLbajAHZT.RwhjG', '$2a$11$EuAnHA9W0dcxsFXB4uqdMO');
+
+DECLARE @ParentId NVARCHAR(30);
+EXEC sp_GenerateUserId @UserType = 'Parent', @SchoolId = @SchoolId, @NewUserId = @ParentId OUTPUT;
+INSERT INTO Users (UserId, SchoolId, UserType, FullName, Email, Phone, PasswordHash, PasswordSalt)
+VALUES (@ParentId, @SchoolId, 'Parent', 'Rajesh Kumar', 'parent@juniorosms.com', '+91-9876543212',
+        '$2a$11$EuAnHA9W0dcxsFXB4uqdMOug8MJX7Ea1.OyYypnLbajAHZT.RwhjG', '$2a$11$EuAnHA9W0dcxsFXB4uqdMO');
+
+DECLARE @StudentId NVARCHAR(30);
+EXEC sp_GenerateStudentId @SchoolId = @SchoolId, @NewStudentId = @StudentId OUTPUT;
+INSERT INTO Students (StudentId, SchoolId, ParentUserId, FullName, DateOfBirth, Gender, ClassName, Section)
+VALUES (@StudentId, @SchoolId, @ParentId, 'Aryan Kumar', '2020-03-24', 'Male', 'Nursery', 'A');
+
+SELECT 'School' AS Type, SchoolId AS ID, SchoolName AS Name FROM Schools
+UNION ALL
+SELECT UserType, UserId, FullName FROM Users
+UNION ALL
+SELECT 'Student', StudentId, FullName FROM Students;
+GO

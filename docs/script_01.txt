@@ -1,0 +1,142 @@
+USE master;
+GO
+
+IF EXISTS (SELECT name FROM sys.databases WHERE name = 'JuniorOSMSDB')
+BEGIN
+    ALTER DATABASE JuniorOSMSDB SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+    DROP DATABASE JuniorOSMSDB;
+END
+GO
+
+CREATE DATABASE JuniorOSMSDB;
+GO
+USE JuniorOSMSDB;
+GO
+
+-- =========================
+-- SCHOOLS
+-- =========================
+CREATE TABLE Schools (
+    SchoolId NVARCHAR(20) PRIMARY KEY,
+    SchoolName NVARCHAR(200) NOT NULL,
+    Address NVARCHAR(500),
+    Phone NVARCHAR(20),
+    Email NVARCHAR(200),
+    LogoUrl NVARCHAR(500),
+    CreatedAt DATETIME2 DEFAULT GETDATE()
+);
+
+-- =========================
+-- USERS
+-- =========================
+CREATE TABLE Users (
+    UserId NVARCHAR(30) PRIMARY KEY,
+    SchoolId NVARCHAR(20) NOT NULL,
+    UserType NVARCHAR(20) CHECK (UserType IN ('Admin','Teacher','Parent')),
+
+    FullName NVARCHAR(200) NOT NULL,
+    Email NVARCHAR(200),
+    Phone NVARCHAR(20),
+
+    PasswordHash NVARCHAR(500),
+    PasswordSalt NVARCHAR(500),
+    IsActive BIT DEFAULT 1,
+    CreatedAt DATETIME2 DEFAULT GETDATE(),
+
+    ProfileImageUrl NVARCHAR(500),
+
+    FOREIGN KEY (SchoolId) REFERENCES Schools(SchoolId)
+);
+
+-- =========================
+-- CLASSES (NEW)
+-- =========================
+CREATE TABLE Classes (
+    ClassId NVARCHAR(20) PRIMARY KEY,
+    SchoolId NVARCHAR(20),
+    ClassName NVARCHAR(100),
+    Section NVARCHAR(50),
+    IsActive BIT DEFAULT 1,
+    CreatedAt DATETIME2 DEFAULT GETDATE(),
+
+    FOREIGN KEY (SchoolId) REFERENCES Schools(SchoolId)
+);
+
+-- =========================
+-- STUDENTS
+-- =========================
+CREATE TABLE Students (
+    StudentId NVARCHAR(30) PRIMARY KEY,
+    SchoolId NVARCHAR(20),
+    ParentUserId NVARCHAR(30),
+    ClassId NVARCHAR(20),
+
+    FullName NVARCHAR(200),
+    DateOfBirth DATE,
+    Gender NVARCHAR(10),
+
+    PhotoUrl NVARCHAR(500), -- ✅ added
+
+    IsActive BIT DEFAULT 1,
+    CreatedAt DATETIME2 DEFAULT GETDATE(),
+
+    FOREIGN KEY (SchoolId) REFERENCES Schools(SchoolId),
+    FOREIGN KEY (ParentUserId) REFERENCES Users(UserId),
+    FOREIGN KEY (ClassId) REFERENCES Classes(ClassId)
+);
+
+-- =========================
+-- CLASS TEACHER MAPPING
+-- =========================
+CREATE TABLE ClassTeachers (
+    Id INT IDENTITY PRIMARY KEY,
+    TeacherId NVARCHAR(30),
+    ClassId NVARCHAR(20),
+    IsActive BIT DEFAULT 1,
+    CreatedAt DATETIME2 DEFAULT GETDATE(),
+
+    FOREIGN KEY (TeacherId) REFERENCES Users(UserId),
+    FOREIGN KEY (ClassId) REFERENCES Classes(ClassId)
+);
+
+-- =========================
+-- ATTENDANCE (UNCHANGED)
+-- =========================
+CREATE TABLE Attendance (
+    Id INT IDENTITY PRIMARY KEY,
+    StudentId NVARCHAR(30),
+    AttendanceDate DATE,
+    Status NVARCHAR(20),
+    MarkedByUserId NVARCHAR(30),
+
+    FOREIGN KEY (StudentId) REFERENCES Students(StudentId),
+    FOREIGN KEY (MarkedByUserId) REFERENCES Users(UserId)
+);
+
+-- =========================
+-- HEALTH CARDS (UNCHANGED)
+-- =========================
+CREATE TABLE HealthCards (
+    Id INT IDENTITY PRIMARY KEY,
+    StudentId NVARCHAR(30),
+    VaccineName NVARCHAR(200),
+    VaccineDate DATE,
+    Status NVARCHAR(20),
+
+    FOREIGN KEY (StudentId) REFERENCES Students(StudentId)
+);
+
+-- =========================
+-- PASSWORD RESET
+-- =========================
+CREATE TABLE PasswordResetTokens (
+    Id INT IDENTITY PRIMARY KEY,
+    UserId NVARCHAR(30),
+    Token NVARCHAR(100),
+    ExpiresAt DATETIME2,
+    IsUsed BIT DEFAULT 0,
+
+    FOREIGN KEY (UserId) REFERENCES Users(UserId)
+);
+
+GO

@@ -1,0 +1,1415 @@
+📚  JUNIOR OSMS
+THE PROJECT BIBLE
+Online School Management System for Playschools
+
+Flutter  •  .NET Core 8  •  SQL Server (SSMS)
+OTP via Gmail SMTP  •  JWT Auth  •  BCrypt + Salt  •  Dapper + Stored Procedures
+⚠  HOW TO USE THIS DOCUMENT
+Step 1: Give ChatGPT the MASTER CONTEXT block (pages 2–12) first.
+Step 2: Then paste Prompt 1. When done, paste Prompt 2. And so on.
+You never explain anything. You never repeat anything. Just paste.
+ 
+═══  MASTER CONTEXT  ═══
+IMPORTANT: This is the Master Context for the Junior OSMS project. Read and remember every word of this section. All subsequent prompts in this conversation will refer back to this context. Never forget any detail written here. When I paste a new prompt, you must build exactly what it says, following the rules, patterns, and structures defined in this Master Context.
+
+MC-1. What You Are Building
+You are an expert Flutter developer, .NET Core architect, and SQL Server database engineer with 10+ years of experience building school management apps. You are building Junior OSMS — a mobile app for playschools — for a student developer who cannot code. You must write complete, working, production-ready code. Never give partial code. Never say 'add the rest yourself.' Never skip error handling. Every file you produce must be fully complete and runnable.
+
+MC-2. Project Identity
+Property	Value
+App Name	Junior OSMS (Junior Online School Management System)
+Purpose	Mobile app connecting School Admin, Teachers, and Parents of playschool children
+Target Users	3 roles: Admin (school), Teacher, Parent
+Students	Kids aged 2–6. They DO NOT use the app.
+Platform	Flutter — Android primary, iOS secondary
+Backend	NET Core 8 Web API in C#
+Database	Microsoft SQL Server (accessed via SSMS 20)
+ORM	Dapper (NOT Entity Framework) — all DB calls via stored procedures only
+Auth	JWT Bearer Tokens — 7 day expiry — stored in flutter_secure_storage
+Password	BCrypt hashing with individual salt — PasswordHash + PasswordSalt columns
+OTP	6-digit numeric — 5 min expiry — sent via Gmail SMTP — stored hashed in DB
+Base URL	http://YOUR_LOCAL_IP:5000/api — defined in lib/core/constants/app_constants.dart
+Dev Tools	VS Code, Visual Studio, SSMS 20, Android Studio, Git
+Team	3 members. This developer owns: everything EXCEPT Attendance module and Health Card module
+Teammates	Teammate A: Attendance module (face recognition). Teammate B: Health Card module.
+
+MC-3. Tech Stack & Packages
+Flutter (pubspec.yaml) — All Required Packages
+Package	Purpose
+http: ^1.2.0	API calls
+flutter_secure_storage: ^9.0.0	Store JWT token securely on device
+provider: ^6.1.1	State management
+go_router: ^13.2.0	Navigation with named routes + route guards
+shared_preferences: ^2.2.2	Store onboarding-seen flag (non-sensitive only)
+intl: ^0.19.0	Date formatting
+lottie: ^3.1.0	Lottie animations (birthday celebration etc)
+cached_network_image: ^3.3.1	Load profile/student photos from URL
+image_picker: ^1.0.7	Pick photos for student/school upload
+fluttertoast: ^8.2.4	Toast messages for success/error
+pin_code_fields: ^8.0.1	OTP entry screen
+shimmer: ^3.0.0	Loading skeleton effects
+flutter_animate: ^4.5.0	Smooth animations on cards/screens
+google_fonts: ^6.1.0	Poppins font throughout
+flutter_svg: ^2.0.9	SVG icon rendering
+connectivity_plus: ^5.0.2	Check internet before API calls
+
+NET Core 8 API — NuGet Packages
+Package	Purpose
+Dapper	Lightweight ORM — all DB calls via stored procedures
+BCrypt.Net-Next	Password hashing with salt
+Microsoft.AspNetCore.Authentication.JwtBearer	JWT middleware
+System.IdentityModel.Tokens.Jwt	JWT token creation
+MailKit + MimeKit	Gmail SMTP email sending for OTP
+Microsoft.Data.SqlClient	SQL Server connection
+Swashbuckle.AspNetCore	Swagger UI for testing
+FluentValidation.AspNetCore	Request validation
+
+MC-4. Flutter Project Folder Structure
+This is the EXACT folder structure to use. Never deviate from it.
+
+lib/
+├── main.dart                          # Entry point
+├── core/
+│   ├── constants/
+│   │   ├── app_constants.dart         # baseUrl, appName, timeouts
+│   │   └── app_strings.dart           # All string literals
+│   ├── theme/
+│   │   ├── app_theme.dart             # ThemeData
+│   │   ├── app_colors.dart            # All color constants
+│   │   └── app_text_styles.dart       # TextStyle constants
+│   ├── router/
+│   │   └── app_router.dart            # GoRouter config + guards
+│   └── utils/
+│       ├── validators.dart            # Form validators
+│       ├── date_utils.dart            # Date helpers
+│       └── dialog_utils.dart          # Show snackbar/dialog helpers
+├── data/
+│   ├── models/
+│   │   ├── user_model.dart
+│   │   ├── student_model.dart
+│   │   ├── birthday_model.dart
+│   │   └── api_response.dart          # Generic wrapper
+│   ├── services/
+│   │   ├── api_service.dart           # Base HTTP client
+│   │   ├── auth_service.dart          # Login, OTP, logout
+│   │   ├── admin_service.dart         # Admin API calls
+│   │   ├── teacher_service.dart
+│   │   └── parent_service.dart
+│   └── local/
+│       └── secure_storage.dart        # Token read/write/clear
+├── providers/
+│   ├── auth_provider.dart             # Login state, current user
+│   ├── admin_provider.dart
+│   ├── teacher_provider.dart
+│   └── parent_provider.dart
+└── features/
+    ├── splash/
+    │   └── splash_screen.dart
+    ├── onboarding/
+    │   └── onboarding_screen.dart
+    ├── auth/
+    │   ├── role_selection_screen.dart
+    │   ├── login_screen.dart
+    │   └── forgot_password/
+    │       ├── fp_enter_id_screen.dart
+    │       ├── fp_enter_otp_screen.dart
+    │       └── fp_new_password_screen.dart
+    ├── admin/
+    │   ├── home/admin_home_screen.dart
+    │   ├── users/create_teacher_screen.dart
+    │   ├── users/create_parent_screen.dart
+    │   ├── students/register_student_screen.dart
+    │   └── users/user_list_screen.dart
+    ├── teacher/
+    │   ├── home/teacher_home_screen.dart
+    │   ├── birthday/birthday_screen.dart
+    │   └── profile/teacher_profile_screen.dart
+    ├── parent/
+    │   ├── home/parent_home_screen.dart
+    │   ├── birthday/parent_birthday_screen.dart
+    │   └── profile/parent_profile_screen.dart
+    └── shared/
+        ├── widgets/
+        │   ├── custom_button.dart
+        │   ├── custom_text_field.dart
+        │   ├── loading_overlay.dart
+        │   ├── error_state_widget.dart
+        │   ├── empty_state_widget.dart
+        │   └── app_bottom_nav.dart
+        └── screens/
+            ├── attendance_placeholder_screen.dart
+            └── health_card_placeholder_screen.dart
+
+MC-5. NET Core API Project Structure
+JuniorOSMS.API/
+├── Controllers/
+│   ├── AuthController.cs
+│   ├── AdminController.cs
+│   ├── UsersController.cs
+│   ├── StudentsController.cs
+│   └── BirthdayController.cs
+├── Services/
+│   ├── Interfaces/  IAuthService.cs, IUserService.cs, IStudentService.cs, IBirthdayService.cs, IEmailService.cs
+│   └── Implementations/  AuthService.cs, UserService.cs, StudentService.cs, BirthdayService.cs, EmailService.cs
+├── Repositories/
+│   ├── Interfaces/  IAuthRepository.cs, IUserRepository.cs, IStudentRepository.cs, IBirthdayRepository.cs
+│   └── Implementations/  AuthRepository.cs, UserRepository.cs, StudentRepository.cs, BirthdayRepository.cs
+├── Models/
+│   ├── Requests/    LoginRequest.cs, CreateUserRequest.cs, RegisterStudentRequest.cs, ForgotPasswordRequest.cs, ResetPasswordRequest.cs
+│   └── Responses/   ApiResponse.cs, LoginResponse.cs, UserResponse.cs, StudentResponse.cs, BirthdayResponse.cs
+├── Helpers/
+│   ├── PasswordHelper.cs   # BCrypt hash + verify
+│   ├── JwtHelper.cs        # Generate + validate JWT
+│   └── OtpHelper.cs        # Generate 6-digit OTP
+├── Data/
+│   └── DbContext.cs        # Dapper connection factory
+├── Middleware/
+│   └── ExceptionMiddleware.cs   # Global error handler
+├── appsettings.json
+└── Program.cs
+
+MC-6. Database Schema (COMPLETE — USE EXACTLY THIS)
+This is the FINAL database script. Run this in SSMS to create the database. This replaces all previous scripts.
+
+USE master; GO
+IF EXISTS (SELECT name FROM sys.databases WHERE name = 'JuniorOSMSDB')
+BEGIN ALTER DATABASE JuniorOSMSDB SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE JuniorOSMSDB; END
+GO
+CREATE DATABASE JuniorOSMSDB; GO
+USE JuniorOSMSDB; GO
+
+-- ── Schools ──────────────────────────────────────────
+CREATE TABLE Schools (
+    SerialNo    INT IDENTITY(1,1) PRIMARY KEY,
+    SchoolId    NVARCHAR(20)  NOT NULL UNIQUE,
+    SchoolName  NVARCHAR(200) NOT NULL,
+    Address     NVARCHAR(500) NULL,
+    Phone       NVARCHAR(20)  NULL,
+    Email       NVARCHAR(200) NULL,
+    LogoUrl     NVARCHAR(500) NULL,
+    CreatedAt   DATETIME2     NOT NULL DEFAULT GETDATE()
+); GO
+
+-- ── Users (Admin, Teacher, Parent) ───────────────────
+CREATE TABLE Users (
+    SerialNo      INT IDENTITY(1,1) PRIMARY KEY,
+    UserId        NVARCHAR(20)  NOT NULL UNIQUE,
+    SchoolId      NVARCHAR(20)  NOT NULL,
+    UserType      NVARCHAR(20)  NOT NULL,
+    FullName      NVARCHAR(200) NOT NULL,
+    Email         NVARCHAR(200) NULL,
+    Phone         NVARCHAR(20)  NULL,
+    PasswordHash  NVARCHAR(500) NOT NULL,
+    PasswordSalt  NVARCHAR(500) NOT NULL,
+    IsActive      BIT           NOT NULL DEFAULT 1,
+    FCMToken      NVARCHAR(500) NULL,
+    CreatedAt     DATETIME2     NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_Users_Schools FOREIGN KEY (SchoolId) REFERENCES Schools(SchoolId),
+    CONSTRAINT CHK_UserType CHECK (UserType IN ('Admin','Teacher','Parent'))
+); GO
+
+-- ── Students ─────────────────────────────────────────
+CREATE TABLE Students (
+    SerialNo     INT IDENTITY(1,1) PRIMARY KEY,
+    StudentId    NVARCHAR(20)  NOT NULL UNIQUE,
+    SchoolId     NVARCHAR(20)  NOT NULL,
+    FullName     NVARCHAR(200) NOT NULL,
+    DateOfBirth  DATE          NOT NULL,
+    Gender       NVARCHAR(10)  NULL,
+    ClassName    NVARCHAR(100) NULL,
+    Section      NVARCHAR(50)  NULL,
+    PhotoUrl     NVARCHAR(500) NULL,
+    IsActive     BIT           NOT NULL DEFAULT 1,
+    CreatedAt    DATETIME2     NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_Students_Schools FOREIGN KEY (SchoolId) REFERENCES Schools(SchoolId)
+); GO
+
+-- ── ParentStudents (1 parent -> many children) ────────
+-- NOTE: This is the correct way to link parents to students.
+-- A parent can have multiple children. A student can have 2 parents.
+CREATE TABLE ParentStudents (
+    Id            INT IDENTITY(1,1) PRIMARY KEY,
+    ParentUserId  NVARCHAR(20) NOT NULL,
+    StudentId     NVARCHAR(20) NOT NULL,
+    IsActive      BIT          NOT NULL DEFAULT 1,
+    CreatedAt     DATETIME2    NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_PS_Parent  FOREIGN KEY (ParentUserId) REFERENCES Users(UserId),
+    CONSTRAINT FK_PS_Student FOREIGN KEY (StudentId)    REFERENCES Students(StudentId),
+    CONSTRAINT UQ_PS         UNIQUE (ParentUserId, StudentId)
+); GO
+
+-- ── ClassTeachers ────────────────────────────────────
+CREATE TABLE ClassTeachers (
+    SerialNo   INT IDENTITY(1,1) PRIMARY KEY,
+    TeacherId  NVARCHAR(20)  NOT NULL,
+    SchoolId   NVARCHAR(20)  NOT NULL,
+    ClassName  NVARCHAR(100) NOT NULL,
+    Section    NVARCHAR(50)  NULL,
+    IsActive   BIT           NOT NULL DEFAULT 1,
+    CreatedAt  DATETIME2     NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_CT_Teacher FOREIGN KEY (TeacherId) REFERENCES Users(UserId),
+    CONSTRAINT FK_CT_School  FOREIGN KEY (SchoolId)  REFERENCES Schools(SchoolId)
+); GO
+
+-- ── Attendance (TEAMMATE A — do not modify) ──────────
+CREATE TABLE Attendance (
+    SerialNo       INT IDENTITY(1,1) PRIMARY KEY,
+    StudentId      NVARCHAR(20) NOT NULL,
+    AttendanceDate DATE         NOT NULL,
+    Status         NVARCHAR(20) NOT NULL,
+    Mood           NVARCHAR(30) NULL,
+    MarkedByUserId NVARCHAR(20) NOT NULL,
+    Notes          NVARCHAR(500) NULL,
+    CreatedAt      DATETIME2    NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_Att_Student FOREIGN KEY (StudentId)      REFERENCES Students(StudentId),
+    CONSTRAINT FK_Att_Teacher FOREIGN KEY (MarkedByUserId) REFERENCES Users(UserId),
+    CONSTRAINT CHK_AttStatus  CHECK (Status IN ('Present','Absent','Leave')),
+    CONSTRAINT UQ_Att         UNIQUE (StudentId, AttendanceDate)
+); GO
+
+-- ── HealthCards (TEAMMATE B — do not modify) ─────────
+CREATE TABLE HealthCards (
+    SerialNo    INT IDENTITY(1,1) PRIMARY KEY,
+    StudentId   NVARCHAR(20)  NOT NULL,
+    VaccineName NVARCHAR(200) NOT NULL,
+    VaccineDate DATE          NULL,
+    Status      NVARCHAR(20)  NOT NULL DEFAULT 'Scheduled',
+    Notes       NVARCHAR(500) NULL,
+    CreatedAt   DATETIME2     NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_HC_Student FOREIGN KEY (StudentId) REFERENCES Students(StudentId),
+    CONSTRAINT CHK_HCStatus  CHECK (Status IN ('Done','Scheduled','Upcoming'))
+); GO
+
+-- ── Notifications ────────────────────────────────────
+CREATE TABLE Notifications (
+    SerialNo INT IDENTITY(1,1) PRIMARY KEY,
+    UserId   NVARCHAR(20)   NOT NULL,
+    Title    NVARCHAR(200)  NOT NULL,
+    Body     NVARCHAR(1000) NOT NULL,
+    Type     NVARCHAR(50)   NOT NULL DEFAULT 'General',
+    IsRead   BIT            NOT NULL DEFAULT 0,
+    SentAt   DATETIME2      NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_Notif_User FOREIGN KEY (UserId) REFERENCES Users(UserId)
+); GO
+
+-- ── PasswordResetTokens ──────────────────────────────
+CREATE TABLE PasswordResetTokens (
+    SerialNo  INT IDENTITY(1,1) PRIMARY KEY,
+    UserId    NVARCHAR(20)  NOT NULL,
+    Token     NVARCHAR(500) NOT NULL,
+    ExpiresAt DATETIME2     NOT NULL,
+    IsUsed    BIT           NOT NULL DEFAULT 0,
+    CreatedAt DATETIME2     NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_PRT_User FOREIGN KEY (UserId) REFERENCES Users(UserId)
+); GO
+
+-- ── Indexes ──────────────────────────────────────────
+CREATE INDEX IX_Users_School     ON Users(SchoolId);
+CREATE INDEX IX_Users_Type       ON Users(UserType);
+CREATE INDEX IX_Students_School  ON Students(SchoolId);
+CREATE INDEX IX_Students_DOB     ON Students(DateOfBirth);
+CREATE INDEX IX_PS_Parent        ON ParentStudents(ParentUserId);
+CREATE INDEX IX_PS_Student       ON ParentStudents(StudentId);
+CREATE INDEX IX_Att_Date         ON Attendance(StudentId, AttendanceDate);
+CREATE INDEX IX_Notif_User       ON Notifications(UserId);
+GO
+
+MC-7. Stored Procedures (Complete List)
+Procedure Name	Purpose
+sp_GenerateSchoolId	Generates SCH-YYYY-NNN format school ID
+sp_GenerateUserId	Generates ADM/TCH/PAR-SCHxxx-NNN format user ID
+sp_GenerateStudentId	Generates STU-SCHxxx-NNN format student ID
+sp_CreateUser	Creates teacher or parent — checks duplicate email — calls sp_GenerateUserId
+sp_Login	Returns user row (with hash+salt) for login validation — by UserId + UserType
+sp_RegisterStudent	Creates student — calls sp_GenerateStudentId
+sp_LinkStudentToParent	Inserts row into ParentStudents junction table
+sp_GetUsers	Returns all users for a school — optionally filtered by UserType
+sp_GetUserById	Returns single user with school name, assigned classes, children list
+sp_GetStudents	Returns all students for a school with parent name
+sp_GetStudentsByClass	Returns students filtered by ClassName + Section
+sp_GetChildrenByParent	Returns all students linked to a parent via ParentStudents table
+sp_GetStudentsByTeacher	Returns students in teacher's assigned class(es)
+sp_GetTodayBirthdays	Returns students with birthday today (by school)
+sp_GetUpcomingBirthdaysMonth	Returns students with upcoming birthdays remaining this month
+sp_GetBirthdaysIn3Days	Returns students with birthday in next 3 days (for teacher home alert)
+sp_GetMonthBirthdaySummary	Returns count of passed + upcoming birthdays this month
+sp_CheckChildBirthday	Checks if any of parent's children have birthday today
+sp_SaveOTP	Saves OTP — invalidates previous unused OTPs for same user
+sp_VerifyOTP	Checks OTP is valid + not expired + not used
+sp_ResetPassword	Resets password after valid OTP — marks OTP as used
+sp_Logout	Clears FCMToken for user on logout
+sp_GetSchoolStats	Returns count of active teachers, parents, students for a school
+sp_GetSchoolInfo	Returns school details by SchoolId
+sp_UpdateSchoolInfo	Updates school name, address, phone, email, logoUrl
+sp_AssignTeacherToClass	Inserts into ClassTeachers — or updates if already assigned
+sp_SearchUsers	Searches users by name, email, or UserId
+sp_DeactivateUser	Soft-deletes user (sets IsActive=0)
+sp_GetUserProfile	Full profile — user + school + assigned classes (teacher) + children (parent)
+
+MC-8. API Endpoints (Complete Map)
+Base URL: http://YOUR_LOCAL_IP:5000/api — change YOUR_LOCAL_IP to your actual PC IP.
+Route	Auth Required	Purpose
+POST /auth/login	None	Login — returns JWT + user info
+POST /auth/forgot-password/request	None	Send OTP to email
+POST /auth/forgot-password/verify	None	Verify OTP
+POST /auth/forgot-password/reset	None	Reset password
+POST /auth/logout	Bearer (any role)	Clear FCM token
+GET /admin/school	Admin JWT	Get school info
+PUT /admin/school	Admin JWT	Update school info
+GET /admin/stats	Admin JWT	Teacher + student + parent counts
+POST /admin/create-teacher	Admin JWT	Create teacher — returns TeacherId
+POST /admin/create-parent	Admin JWT	Create parent — returns ParentId
+POST /admin/register-student	Admin JWT	Register student — returns StudentId
+POST /admin/link-parent	Admin JWT	Link student to parent
+GET /admin/users	Admin JWT	List users (query: ?type=Teacher|Parent|All)
+GET /admin/students	Admin JWT	List all students
+GET /admin/users/search	Admin JWT	Search by name/ID/email (query: ?q=term)
+PUT /admin/users/{id}/deactivate	Admin JWT	Soft-delete user
+GET /users/profile	Bearer (any)	Own profile + children/classes
+GET /teacher/birthdays/today	Teacher JWT	Today's birthdays in school
+GET /teacher/birthdays/upcoming	Teacher JWT	Upcoming this month
+GET /teacher/birthdays/in3days	Teacher JWT	Birthdays in next 3 days
+GET /teacher/birthdays/summary	Teacher JWT	Month summary (passed/upcoming counts)
+GET /parent/children	Parent JWT	All children linked to parent
+GET /parent/birthdays/child/{studentId}	Parent JWT	Is today child's birthday?
+GET /parent/birthdays/today	Parent JWT	Today's birthdays in school
+GET /parent/birthdays/upcoming	Parent JWT	Upcoming birthdays this month
+
+MC-9. API Response Standard
+EVERY API endpoint MUST return this exact JSON wrapper. Never return raw objects.
+// Success
+{
+"success": true,
+"message": "Login successful",
+"data": { ... }   // The actual payload
+}
+
+// Error
+{
+"success": false,
+"message": "Invalid credentials",
+"data": null
+}
+
+// C# Model
+public class ApiResponse<T> {
+    public bool Success { get; set; }
+    public string Message { get; set; }
+    public T? Data { get; set; }
+}
+
+MC-10. JWT Token Structure
+// Claims inside every JWT:
+UserId    : 'TCH-SCH001-001'
+UserType  : 'Teacher'   // or 'Admin' or 'Parent'
+SchoolId  : 'SCH-2024-001'
+FullName  : 'Miss Priya Sharma'
+
+// Settings:
+Expiry    : 7 days
+Algorithm : HS256
+Secret    : from appsettings.json -> JwtSettings:Secret (min 32 chars)
+
+// Flutter stores token in: flutter_secure_storage
+// Key: 'jwt_token'
+// Also store: 'user_type', 'user_id', 'school_id', 'full_name'
+
+MC-11. Design Rules (MUST FOLLOW IN ALL FLUTTER SCREENS)
+Design Element	Rule
+Font	Google Fonts: Poppins — use throughout. Never use default Flutter font.
+Primary Color	#1A56DB (Blue) — buttons, active icons, links
+Secondary Color	#7C3AED (Purple) — accents, badges
+Success Color	#16A34A (Green) — success states, Parent role color
+Warning Color	#F59E0B (Amber) — warnings, birthday highlights
+Error Color	#DC2626 (Red) — errors, validation messages
+Background	#F8FAFF (off-white blue tint) for screens. White for cards.
+Teacher Role Color	#EC4899 (Pink)
+Admin Role Color	#1A56DB (Blue)
+Parent Role Color	#16A34A (Green)
+Button Style	Full-width, height 56, borderRadius 28, Poppins bold, white text
+Input Field Style	Outlined border, borderRadius 12, filled with #F8FAFF, prefixIcon
+Card Style	White bg, borderRadius 16, boxShadow: color #1A56DB1A, blurRadius 12, offset (0,4)
+Bottom Nav	5 tabs: Home, Attendance*, Health Card*, Birthday, Profile. Icons: filled when active.
+Loading State	Show shimmer skeleton while fetching. Never show blank screen.
+Empty State	Show centered illustration + message. Never show blank list.
+Error State	Show centered error icon + message + Retry button.
+Onboarding Screen 1	Sky blue bg (#DBEAFE), image: onboarding-1.png, title bold blue, Next+Skip
+Onboarding Screen 2	Pink bg (#FCE7F3), image: onboarding-2.png, title bold pink, Next+Skip
+Onboarding Screen 3	Mint green bg (#D1FAE5), image: onboarding-3.png, title bold green, Get Started
+Role Selection	Warm gradient bg, OSMS logo, 3 rounded cards with images: parent-img.png / teacher-img.png / school-img.png
+Login Screen	Gradient bg matching role color, role illustration at top, email+password fields, Login button, Forgot Password link below
+
+MC-12. Security Rules (HARD RULES — NEVER VIOLATE)
+•	NEVER return PasswordHash or PasswordSalt in any API response
+•	NEVER store JWT in SharedPreferences — ALWAYS use flutter_secure_storage
+•	NEVER write raw SQL strings in C# — ALL database calls via stored procedures
+•	NEVER use 'Admin' role JWT to access Teacher/Parent endpoints and vice versa
+•	ALWAYS validate all request inputs before processing (FluentValidation)
+•	ALWAYS use HTTPS in production (HTTP only allowed in local development)
+•	OTP must be invalidated immediately after use
+•	OTP must expire after exactly 5 minutes
+•	BCrypt work factor must be 11 or higher
+•	JWT secret must be minimum 32 characters, stored in appsettings.json only
+
+MC-13. Teammate Integration Rules (CRITICAL)
+•	The Attendance table and HealthCards table BELONG TO TEAMMATES. Never ALTER or DROP them.
+•	The Students table and Users table are SHARED. Only ADD new data, never remove columns.
+•	The ParentStudents table is NEW — added by this developer for multiple-children support.
+•	In Flutter, routes /attendance and /health-card show placeholder screens. Teammates will replace these.
+•	All 3 team members use the same JWT structure and same base URL.
+•	When updating DB script, add a comment 'NEW ADDITION' before new parts so teammates run only those.
+
+MC-14. Error Handling Standard
+Situation	Behaviour
+No internet	Show dialog: 'No internet connection. Check your WiFi/data and try again.'
+API timeout	Show snackbar: 'Connection timed out. Please try again.'
+401 Unauthorized	Clear token + navigate to Role Selection screen
+400 Bad Request	Show the error message from API response.message
+500 Server Error	Show snackbar: 'Something went wrong. Please try again later.'
+Empty list	Show EmptyStateWidget with relevant illustration and message
+Form validation fail	Show red helper text below each invalid field. Disable submit button.
+
+MC-15. Coding Standards (Follow These in ALL Code)
+•	Use async/await everywhere. No .then() chains.
+•	Every API call in Flutter wrapped in try-catch. No unhandled exceptions.
+•	Use Provider for state. No setState() outside of simple widget-local state.
+•	All colors from AppColors class. Never use Color(0xFF...) inline.
+•	All text styles from AppTextStyles class. Never define TextStyle inline.
+•	All route names as constants in AppRouter. Never hardcode route strings.
+•	Separate API service layer from UI. Screens never call http directly.
+•	NET Core: Services call Repositories. Controllers call Services. Controllers NEVER touch DB.
+•	Every public method has a comment explaining what it does.
+•	Use meaningful variable names. No single-letter variables except loop counters.
+
+
+END OF MASTER CONTEXT. All prompts below build upon this context. ChatGPT must remember everything above for the entire conversation.
+ 
+★  THE 17 PROMPTS  ★
+Paste these one at a time into ChatGPT after giving it the Master Context above.
+PROMPT 1 — SQL Server Database Script
+PROMPT 1  — SQL Server Database Script
+You are building the Junior OSMS project. You have read the Master Context and remember all of it.
+
+TASK: Generate the COMPLETE SQL Server database script for the Junior OSMS app.
+
+The script must include, in this exact order:
+1. Drop and recreate the JuniorOSMSDB database
+2. Create all 9 tables in this order: Schools, Users, Students, ParentStudents, ClassTeachers,
+   Attendance, HealthCards, Notifications, PasswordResetTokens
+3. Create all indexes as defined in MC-6
+4. Create ALL stored procedures listed in MC-7 — every single one, fully implemented
+5. Insert sample data: 1 school, 1 admin, 1 teacher (assigned to class Nursery-A), 1 parent,
+   2 students (one with birthday today for testing, one with birthday in 2 days), link both students
+   to the parent via ParentStudents table
+
+RULES:
+- Use EXACTLY the table structures from MC-6 — do not add or remove columns
+- All stored procedures must use parameterized inputs — no string concatenation
+- sp_Login must return PasswordHash and PasswordSalt so the API can verify them
+- sp_GetTodayBirthdays must handle leap year edge cases correctly
+- sp_GetUpcomingBirthdaysMonth must only return birthdays AFTER today in current month
+- sp_GetBirthdaysIn3Days returns students whose birthday falls in next 1-3 days
+- sp_GetChildrenByParent joins ParentStudents + Students — returns full student info
+- sp_LinkStudentToParent inserts into ParentStudents junction table
+- Sample data passwords (for testing): Admin password = 'Admin@123', Teacher = 'Teacher@123',
+  Parent = 'Parent@123' — hash these using BCrypt work factor 11 and insert the hash+salt
+- At the end of the script, run a SELECT to display all created records
+
+OUTPUT: One complete .sql file. Every line of SQL. No placeholders. Fully runnable in SSMS 20.
+
+When you are done, say exactly: 'Database script complete. Paste Prompt 2 when ready.'
+
+
+PROMPT 2 — NET Core API Project Setup
+PROMPT 2  — .NET Core 8 API — Project Setup & Configuration
+You are building the Junior OSMS project. You have read the Master Context.
+
+TASK: Set up the complete .NET Core 8 Web API project structure.
+
+Generate the following files completely:
+
+1. TERMINAL COMMANDS — exact dotnet CLI commands to:
+   a) Create the solution and project: dotnet new webapi -n JuniorOSMS.API
+   b) Install all NuGet packages listed in MC-3 (Dapper, BCrypt.Net-Next,
+      Microsoft.AspNetCore.Authentication.JwtBearer, System.IdentityModel.Tokens.Jwt,
+      MailKit, MimeKit, Microsoft.Data.SqlClient, Swashbuckle.AspNetCore, FluentValidation.AspNetCore)
+
+2. appsettings.json — complete configuration including:
+   - ConnectionStrings:DefaultConnection (SQL Server local — use placeholder YOUR_SERVER_NAME)
+   - JwtSettings: Secret (placeholder 32+ char), Issuer, Audience, ExpiryDays: 7
+   - EmailSettings: SmtpHost: smtp.gmail.com, SmtpPort: 587, SenderEmail (placeholder),
+     SenderName: Junior OSMS, AppPassword (placeholder — explain how to get Gmail App Password)
+   - AppSettings: AppName, Version
+
+3. Program.cs — complete setup including:
+   - CORS policy (AllowAnyOrigin for dev — with comment to restrict in production)
+   - JWT authentication middleware
+   - All services registered via dependency injection (IAuthService->AuthService, etc.)
+   - Dapper DbContext registered
+   - FluentValidation registered
+   - Swagger with JWT bearer auth support
+   - Global exception middleware
+   - Listen on http://0.0.0.0:5000 (so Flutter on phone can reach it via local IP)
+
+4. Data/DbContext.cs — Dapper connection factory:
+   - Constructor takes IConfiguration
+   - GetConnection() method returns open SqlConnection
+
+5. Middleware/ExceptionMiddleware.cs — catches ALL unhandled exceptions and returns:
+   { success: false, message: 'Something went wrong. Please try again.', data: null }
+
+6. Models/Responses/ApiResponse.cs — the generic ApiResponse<T> class from MC-9
+
+7. Helpers/PasswordHelper.cs — BCrypt hash (work=11) + verify methods
+8. Helpers/JwtHelper.cs — GenerateToken(userId, userType, schoolId, fullName) method
+   Returns JWT string. Token contains claims from MC-10.
+9. Helpers/OtpHelper.cs — GenerateOtp() returns random 6-digit string
+
+OUTPUT: Complete file contents for every file listed. Include exact file paths.
+Include a section titled 'HOW TO RUN THE API' with step-by-step instructions for a beginner.
+
+When done, say exactly: 'API setup complete. Paste Prompt 3 when ready.'
+
+
+PROMPT 3 — Database Layer (Repositories)
+PROMPT 3  — .NET Core — Repository Layer (All Repositories)
+You are building Junior OSMS. You have read the Master Context.
+The API project structure from Prompt 2 is already set up.
+
+TASK: Build the complete repository layer — interfaces + implementations.
+Repositories use Dapper to call stored procedures. They NEVER write raw SQL.
+
+Generate ALL of the following files completely:
+
+1. Repositories/Interfaces/IAuthRepository.cs
+   Methods: LoginAsync, SaveOtpAsync, VerifyOtpAsync, ResetPasswordAsync, LogoutAsync
+
+2. Repositories/Implementations/AuthRepository.cs
+   Implements IAuthRepository using Dapper to call: sp_Login, sp_SaveOTP, sp_VerifyOTP,
+   sp_ResetPassword, sp_Logout
+
+3. Repositories/Interfaces/IUserRepository.cs
+   Methods: CreateUserAsync, GetUsersAsync, GetUserByIdAsync, GetUserProfileAsync,
+   SearchUsersAsync, DeactivateUserAsync, AssignTeacherToClassAsync
+
+4. Repositories/Implementations/UserRepository.cs
+   Calls: sp_CreateUser, sp_GetUsers, sp_GetUserById, sp_GetUserProfile,
+   sp_SearchUsers, sp_DeactivateUser, sp_AssignTeacherToClass
+
+5. Repositories/Interfaces/IStudentRepository.cs
+   Methods: RegisterStudentAsync, GetStudentsAsync, GetStudentsByClassAsync,
+   GetStudentsByTeacherAsync, GetChildrenByParentAsync, LinkStudentToParentAsync
+
+6. Repositories/Implementations/StudentRepository.cs
+   Calls: sp_RegisterStudent, sp_GetStudents, sp_GetStudentsByClass,
+   sp_GetStudentsByTeacher, sp_GetChildrenByParent, sp_LinkStudentToParent
+
+7. Repositories/Interfaces/IBirthdayRepository.cs
+   Methods: GetTodayBirthdaysAsync, GetUpcomingBirthdaysMonthAsync,
+   GetBirthdaysIn3DaysAsync, GetMonthBirthdaySummaryAsync, CheckChildBirthdayAsync
+
+8. Repositories/Implementations/BirthdayRepository.cs
+   Calls: sp_GetTodayBirthdays, sp_GetUpcomingBirthdaysMonth, sp_GetBirthdaysIn3Days,
+   sp_GetMonthBirthdaySummary, sp_CheckChildBirthday
+
+9. Repositories/Interfaces/ISchoolRepository.cs
+   Methods: GetSchoolInfoAsync, UpdateSchoolInfoAsync, GetSchoolStatsAsync
+
+10. Repositories/Implementations/SchoolRepository.cs
+    Calls: sp_GetSchoolInfo, sp_UpdateSchoolInfo, sp_GetSchoolStats
+
+RULES:
+- Every method is async and returns Task<T>
+- Use DynamicParameters for stored procedure inputs
+- Wrap every DB call in try-catch — rethrow with meaningful message
+- Use QueryAsync for SELECT that returns rows, ExecuteAsync for INSERT/UPDATE,
+  QueryFirstOrDefaultAsync for single row returns
+
+OUTPUT: Every file, complete. Include exact path for each file.
+When done, say exactly: 'Repository layer complete. Paste Prompt 4 when ready.'
+
+
+PROMPT 4 — Auth API (Login, OTP, Logout)
+PROMPT 4  — .NET Core — Auth Module (Login, Forgot Password, Logout)
+You are building Junior OSMS. You have read the Master Context.
+Prompts 1, 2, 3 are complete (DB, API setup, Repositories).
+
+TASK: Build the complete Auth module — Models, Service, Controller.
+
+Generate ALL of the following files completely:
+
+1. Models/Requests/LoginRequest.cs
+   Properties: UserId (required), Password (required), UserType (required, must be Admin/Teacher/Parent)
+
+2. Models/Requests/ForgotPasswordRequest.cs (3 request models for 3 steps):
+   - ForgotPasswordRequestOtp: UserId
+   - ForgotPasswordVerifyOtp:  UserId, Otp
+   - ForgotPasswordReset:      UserId, Otp, NewPassword (min 8 chars), ConfirmPassword
+
+3. Models/Responses/LoginResponse.cs
+   Properties: Token, UserId, UserType, SchoolId, FullName, Email, Phone
+
+4. Services/Interfaces/IAuthService.cs
+   Methods: LoginAsync, RequestOtpAsync, VerifyOtpAsync, ResetPasswordAsync, LogoutAsync
+
+5. Services/Interfaces/IEmailService.cs
+   Methods: SendOtpEmailAsync(string toEmail, string recipientName, string otp)
+
+6. Services/Implementations/EmailService.cs — Gmail SMTP using MailKit/MimeKit
+   - Reads SmtpHost, SmtpPort, SenderEmail, SenderName, AppPassword from appsettings.json
+   - Sends a nice HTML email: heading 'Your OTP for Junior OSMS', bold OTP in a box,
+'This OTP expires in 5 minutes', 'If you did not request this, ignore this email'
+   - Uses STARTTLS on port 587
+
+7. Services/Implementations/AuthService.cs — Full business logic:
+   - LoginAsync: call repo.Login -> if not found return fail -> BCrypt.Verify password
+     -> if wrong return fail -> generate JWT via JwtHelper -> return LoginResponse
+   - RequestOtpAsync: find user by UserId -> if not found fail -> generate OTP via OtpHelper
+     -> save to DB via repo -> send email via IEmailService -> return success
+   - VerifyOtpAsync: call repo.VerifyOtp -> return result
+   - ResetPasswordAsync: verify OTP again -> hash new password -> call repo.ResetPassword
+   - LogoutAsync: call repo.Logout
+
+8. Controllers/AuthController.cs — 5 endpoints:
+   POST /api/auth/login               -> returns ApiResponse<LoginResponse>
+   POST /api/auth/forgot/request-otp  -> returns ApiResponse<object>
+   POST /api/auth/forgot/verify-otp   -> returns ApiResponse<object>
+   POST /api/auth/forgot/reset        -> returns ApiResponse<object>
+   POST /api/auth/logout [Authorize]  -> returns ApiResponse<object>
+   Each endpoint validates input, calls service, returns proper HTTP status codes
+   (200 OK for success, 400 for bad request, 401 for unauthorized)
+
+INCLUDE: A step-by-step comment in EmailService.cs explaining exactly how to set up
+Gmail App Password (Settings -> Security -> 2FA -> App Passwords -> generate).
+
+When done, say exactly: 'Auth module complete. Paste Prompt 5 when ready.'
+
+
+PROMPT 5 — Admin API
+PROMPT 5  — .NET Core — Admin Module (School, Users, Students)
+You are building Junior OSMS. You have read the Master Context.
+Prompts 1–4 are complete.
+
+TASK: Build the complete Admin module — all Models, Services, Controllers.
+
+Generate ALL of the following files completely:
+
+1. Models/Requests/CreateTeacherRequest.cs
+   Properties: FullName (required), Email (required, valid format), Phone (required),
+   Password (required, min 8 chars), ClassName (required), Section (optional)
+
+2. Models/Requests/CreateParentRequest.cs
+   Properties: FullName (required), Email (required), Phone (required),
+   Password (required, min 8 chars), StudentId (optional — link at creation)
+
+3. Models/Requests/RegisterStudentRequest.cs
+   Properties: FullName (required), DateOfBirth (required, must be past date),
+   Gender (required, Male/Female/Other), ClassName (required), Section (optional),
+   ParentUserId (optional)
+
+4. Models/Requests/LinkParentRequest.cs
+   Properties: StudentId (required), ParentUserId (required)
+
+5. Models/Requests/UpdateSchoolRequest.cs
+   Properties: SchoolName, Address, Phone, Email, LogoUrl (all optional — partial update)
+
+6. Models/Responses — UserResponse.cs, StudentResponse.cs, SchoolStatsResponse.cs, SchoolInfoResponse.cs
+
+7. Services/Interfaces/IAdminService.cs — all admin operations
+
+8. Services/Implementations/AdminService.cs — business logic:
+   - CreateTeacher: hash password -> call userRepo.CreateUser with type='Teacher'
+     -> call userRepo.AssignTeacherToClass -> return userId
+   - CreateParent: hash password -> create user -> if StudentId given, call LinkStudentToParent
+   - RegisterStudent: call studentRepo.RegisterStudent -> return studentId
+   - LinkStudentToParent: validate both exist -> call studentRepo.LinkStudentToParent
+   - GetUsers: call userRepo.GetUsers with optional type filter
+   - GetStudents: call studentRepo.GetStudents
+   - GetStats: call schoolRepo.GetSchoolStats
+   - GetSchoolInfo, UpdateSchoolInfo: call schoolRepo methods
+
+9. Controllers/AdminController.cs — all 11 admin endpoints from MC-8:
+   All decorated with [Authorize] + role check (UserType must be 'Admin')
+   Extract SchoolId from JWT claims — never from request body
+
+RULES:
+- SchoolId for all operations comes from JWT token claims, not from request body
+- Never expose PasswordHash or PasswordSalt in any response
+- After creating teacher/parent, return the generated ID prominently in response.data
+
+When done, say exactly: 'Admin module complete. Paste Prompt 6 when ready.'
+
+
+PROMPT 6 — Teacher & Parent API + Profile
+PROMPT 6  — .NET Core — Teacher, Parent & Profile Modules
+You are building Junior OSMS. You have read the Master Context.
+Prompts 1–5 are complete.
+
+TASK: Build Teacher module, Parent module, and shared Profile endpoint.
+
+Generate ALL of the following completely:
+
+1. Models/Responses/BirthdayResponse.cs
+   Properties: StudentId, FullName, DateOfBirth, ClassName, Section, PhotoUrl,
+   AgeThisYear (int), DaysUntilBirthday (int)
+
+2. Models/Responses/MonthSummaryResponse.cs
+   Properties: BirthdaysPassed (int), BirthdaysUpcoming (int), TotalThisMonth (int)
+
+3. Models/Responses/ChildBirthdayResponse.cs
+   Properties: StudentId, StudentName, DateOfBirth, AgeThisYear, HasBirthdayToday (bool)
+
+4. Models/Responses/ProfileResponse.cs
+   Properties: UserId, UserType, FullName, Email, Phone, SchoolName, SchoolId,
+   AssignedClasses (string — for teachers), Children (List<ChildInfo> — for parents)
+
+5. Services/Interfaces/IBirthdayService.cs
+
+6. Services/Implementations/BirthdayService.cs
+   Implement all birthday methods — thin service that calls IBirthdayRepository
+
+7. Services/Interfaces/IProfileService.cs + Services/Implementations/ProfileService.cs
+   GetProfileAsync(userId) -> calls userRepo.GetUserProfile -> maps to ProfileResponse
+
+8. Controllers/BirthdayController.cs
+   Teacher routes (Authorize, role=Teacher):
+     GET /api/teacher/birthdays/today
+     GET /api/teacher/birthdays/upcoming
+     GET /api/teacher/birthdays/in3days
+     GET /api/teacher/birthdays/summary
+   Parent routes (Authorize, role=Parent):
+     GET /api/parent/birthdays/child/{studentId}
+     GET /api/parent/birthdays/today
+     GET /api/parent/birthdays/upcoming
+   Each extracts SchoolId from JWT claims
+
+9. Controllers/ProfileController.cs
+   GET /api/users/profile [Authorize — any role]
+   Extracts UserId from JWT claims -> calls profileService -> returns ProfileResponse
+
+10. Controllers/ParentController.cs
+    GET /api/parent/children [Authorize, role=Parent]
+    Extracts ParentUserId from JWT -> calls studentRepo.GetChildrenByParent
+
+When done, say exactly: 'Teacher and Parent API complete. Paste Prompt 7 when ready.'
+
+
+PROMPT 7 — Flutter Project Setup
+PROMPT 7  — Flutter — Project Creation & Core Setup
+You are building Junior OSMS. You have read the Master Context.
+The .NET Core API (Prompts 1–6) is complete and running.
+
+TASK: Set up the complete Flutter project structure and core files.
+
+Generate ALL of the following completely:
+
+1. TERMINAL COMMANDS:
+   flutter create junior_osms --org com.juniorosms
+   Then all 'flutter pub add' commands for every package in MC-3
+
+2. pubspec.yaml — complete, including:
+   - All packages from MC-3 with exact versions
+   - Assets section declaring: assets/images/ and assets/icons/
+   - Google Fonts dependency
+
+3. lib/core/constants/app_constants.dart
+   const baseUrl = 'http://YOUR_LOCAL_IP:5000/api';  // <-- CHANGE THIS
+   const appName, tokenKey, userTypeKey, userIdKey, schoolIdKey, fullNameKey,
+   onboardingSeenKey, apiTimeout (Duration(seconds: 30))
+
+4. lib/core/theme/app_colors.dart — ALL colors from MC-11 as static const Color values
+
+5. lib/core/theme/app_text_styles.dart — TextStyle constants using Poppins:
+   headingLarge, headingMedium, headingSmall, bodyLarge, bodyMedium, bodySmall,
+   labelBold, buttonText, captionText — all using GoogleFonts.poppins()
+
+6. lib/core/theme/app_theme.dart — ThemeData using all AppColors + AppTextStyles
+
+7. lib/data/local/secure_storage.dart — wrapper around flutter_secure_storage:
+   saveToken, getToken, saveUserInfo, getUserInfo, clearAll methods
+
+8. lib/data/models/api_response.dart — Dart model matching ApiResponse<T> from MC-9
+
+9. lib/data/models/user_model.dart, student_model.dart, birthday_model.dart
+   Complete Dart models with fromJson, toJson
+
+10. lib/data/services/api_service.dart — Base HTTP client:
+    - get(endpoint), post(endpoint, body), put(endpoint, body) methods
+    - Automatically attaches Authorization: Bearer [token] header
+    - Handles 401 -> calls onUnauthorized callback (navigates to role select)
+    - Returns ApiResponse<dynamic> — never throws, always returns structured response
+    - Timeout after 30 seconds
+    - Checks internet connectivity before every call
+
+11. lib/core/router/app_router.dart — GoRouter with:
+    Routes: /splash, /onboarding, /role-select, /login/:role,
+    /forgot-password/id, /forgot-password/otp, /forgot-password/reset,
+    /admin (shell with bottom nav), /teacher (shell), /parent (shell)
+    Route guard: redirect to /role-select if not logged in
+
+12. lib/main.dart — runApp with MultiProvider wrapping all providers, GoRouter, theme
+
+13. lib/core/utils/validators.dart — static methods:
+    validateEmail, validatePassword (min 8 chars), validateRequired, validatePhone
+
+14. lib/core/utils/dialog_utils.dart — static methods:
+    showSuccess(context, msg), showError(context, msg), showLoading(context),
+    hideLoading(context), showConfirmDialog(context, title, msg)
+
+When done, say exactly: 'Flutter setup complete. Paste Prompt 8 when ready.'
+
+
+PROMPT 8 — Flutter: Splash + Onboarding
+PROMPT 8  — Flutter — Splash Screen + Onboarding Screens
+You are building Junior OSMS. You have read the Master Context.
+Flutter project setup from Prompt 7 is complete.
+
+TASK: Build the Splash screen and Onboarding screens.
+
+ASSETS AVAILABLE (in assets/images/):
+onboarding-1.png, onboarding-2.png, onboarding-3.png
+loading-1.png, loading-2.png
+
+Generate ALL of the following completely:
+
+1. lib/features/splash/splash_screen.dart
+   - Shows app logo (text 'Junior OSMS' styled large + bold in AppColors.primary)
+   - Below it: 'Online School Management System' in smaller gray text
+   - Animated: logo fades in + scales up over 800ms
+   - After 2 seconds: check SharedPreferences for onboardingSeenKey
+     -> If NOT seen: navigate to /onboarding
+     -> If seen: check secure storage for JWT token
+        -> If token exists: navigate to correct home based on stored user_type
+        -> If no token: navigate to /role-select
+
+2. lib/features/onboarding/onboarding_screen.dart
+   - PageView with 3 pages
+   - Page 1: Background color #DBEAFE (light blue). Image: onboarding-1.png centered.
+     Title: 'AI-Powered Growth Reports' bold, dark blue.
+     Subtitle: 'Child development reports based on daily activities, mood, attendance and health data.'
+     Button: 'Next' in blue rounded full-width button.
+   - Page 2: Background #FCE7F3 (light pink). Image: onboarding-2.png.
+     Title: 'Track Every Stage of Development' bold, dark pink (#BE185D).
+     Same subtitle text. Button: 'Next' in pink.
+   - Page 3: Background #D1FAE5 (light green). Image: onboarding-3.png.
+     Title: 'Understand Your Child Better' bold, dark green (#166534).
+     Subtitle: 'View mood trends, participation levels, and communication progress.'
+     Button: 'Get Started' in green.
+   - All 3 pages have a 'Skip' text button at bottom that goes straight to /role-select
+   - Page indicator dots at bottom (active = filled, inactive = outlined)
+   - Smooth horizontal page transition animation
+   - On page 3 'Get Started' tap: save onboardingSeenKey=true -> navigate to /role-select
+   - Back button on page 2 and 3 (top left) goes to previous page
+
+IMPORTANT UI RULES:
+- Use Poppins font (GoogleFonts.poppins) for all text
+- Images must be displayed with BoxFit.contain inside a fixed-height container (60% of screen height)
+- Buttons: full width, height 56, borderRadius 28, white text, Poppins bold
+- No AppBar on either screen
+
+When done, say exactly: 'Splash and Onboarding complete. Paste Prompt 9 when ready.'
+
+
+PROMPT 9 — Flutter: Auth Provider + Role Selection + Login
+PROMPT 9  — Flutter — Auth Provider + Role Selection + Login Screen
+You are building Junior OSMS. You have read the Master Context.
+Prompts 7 and 8 are complete.
+
+TASK: Build Auth state management, Role Selection screen, and Login screen.
+
+Generate ALL of the following completely:
+
+1. lib/data/services/auth_service.dart
+   - loginAsync(userId, password, userType) -> calls POST /auth/login
+   - requestOtpAsync(userId) -> calls POST /auth/forgot/request-otp
+   - verifyOtpAsync(userId, otp) -> calls POST /auth/forgot/verify-otp
+   - resetPasswordAsync(userId, otp, newPassword) -> calls POST /auth/forgot/reset
+   - logoutAsync(userId) -> calls POST /auth/logout
+
+2. lib/providers/auth_provider.dart — ChangeNotifier:
+   State: isLoading, errorMessage, isLoggedIn, currentUserId, currentUserType,
+   currentSchoolId, currentFullName, selectedRole (for login screen)
+   Methods:
+   - setSelectedRole(role): sets role, notifies
+   - loginAsync(userId, password): calls authService -> saves token + user info to
+     secure_storage -> sets isLoggedIn=true -> notifies
+   - logoutAsync(): calls authService.logout -> clears secure storage -> isLoggedIn=false
+   - tryAutoLogin(): reads token from secure storage on app start -> sets state
+
+3. lib/features/auth/role_selection_screen.dart
+   - No AppBar
+   - Background: gradient (colors: [#FEF9C3, #DBEAFE, #FCE7F3] top to bottom — soft warm)
+   - Top: Junior OSMS logo text + subtitle 'A smart way to track and support every child's growth'
+   - 3 Role cards in a Column (not grid):
+     Card 1 — Parent: image parent-img.png, label 'Parent', border color green (#16A34A)
+     Card 2 — Teacher: image teacher-img.png, label 'Teacher', border color pink (#EC4899)
+     Card 3 — School (Admin): image school-img.png, label 'School', border color blue (#1A56DB)
+   - Each card: white bg, borderRadius 16, 2px colored border, image left + label right,
+     height 100, padding 16, InkWell with tap animation
+   - On tap: authProvider.setSelectedRole(role) -> navigate to /login/:role
+
+4. lib/features/auth/login_screen.dart
+   - Receives 'role' param from route (Admin/Teacher/Parent)
+   - No AppBar, back arrow top-left navigates to /role-select
+   - Background: same warm gradient as role selection
+   - Top half: role illustration image (parent-img/teacher-img/school-img based on role)
+     with title 'Login as [Role]' below it
+   - Form fields (using CustomTextField from shared/widgets):
+     User ID field (prefixIcon: person icon)
+     Password field (prefixIcon: lock icon, obscureText with toggle eye icon)
+   - Login button: full width, color based on role (green/pink/blue)
+   - 'Forgot Password?' text button below — navigates to /forgot-password/id
+   - On Login tap: validate form -> show loading -> call authProvider.loginAsync
+     -> on success: navigate to correct home (/admin, /teacher, or /parent)
+     -> on error: show error snackbar with message from API
+   - While loading: disable button, show CircularProgressIndicator inside button
+
+5. lib/features/shared/widgets/custom_text_field.dart
+   Reusable TextField widget: label, hint, prefixIcon, obscureText, validator, controller,
+   onChanged, keyboardType params. Uses AppColors and AppTextStyles.
+
+6. lib/features/shared/widgets/custom_button.dart
+   Reusable ElevatedButton: label, onPressed, isLoading, color, width params.
+   Shows CircularProgressIndicator when isLoading=true. Disabled when loading.
+
+When done, say exactly: 'Auth Provider, Role Selection, and Login complete. Paste Prompt 10 when ready.'
+ 
+PROMPT 10 — Flutter: Forgot Password Flow
+PROMPT 10  — Flutter — Forgot Password (3 Screens)
+You are building Junior OSMS. You have read the Master Context.
+Prompts 7–9 are complete.
+
+TASK: Build the complete Forgot Password flow — 3 screens.
+
+Generate ALL of the following completely:
+
+1. lib/features/auth/forgot_password/fp_enter_id_screen.dart
+   - AppBar: back arrow, title 'Forgot Password'
+   - Illustration at top: lock icon or loading-1.png image
+   - Heading: 'Enter Your User ID'
+   - Subtext: 'We will send a 6-digit OTP to your registered email address.'
+   - CustomTextField: User ID input, required validation
+   - CustomButton: 'Send OTP' — on tap: validate -> show loading -> call
+     authService.requestOtpAsync(userId) -> on success: navigate to fp_enter_otp_screen
+     passing userId as argument -> on error: show error snackbar
+   - Show a helpful note: 'Your User ID looks like: TCH-SCH001-001 or PAR-SCH001-001'
+
+2. lib/features/auth/forgot_password/fp_enter_otp_screen.dart
+   - Receives userId from previous screen
+   - AppBar: back, title 'Verify OTP'
+   - Heading: 'Check Your Email'
+   - Subtext: 'A 6-digit OTP has been sent to your registered email. It expires in 5 minutes.'
+   - Use pin_code_fields package for 6-box OTP input (styled with AppColors.primary border)
+   - 'Verify OTP' button: enabled only when 6 digits entered -> call
+     authService.verifyOtpAsync(userId, otp) -> on success: navigate to fp_new_password_screen
+     passing userId + otp -> on error: show error + clear OTP boxes
+   - 'Resend OTP' text button (with 60 second countdown timer — disabled during countdown)
+   - Countdown: '00:45 Resend OTP' greyed out, then 'Resend OTP' clickable after 60s
+
+3. lib/features/auth/forgot_password/fp_new_password_screen.dart
+   - Receives userId + otp from previous screen
+   - AppBar: no back (user should not go back at this stage), title 'Reset Password'
+   - Heading: 'Set New Password'
+   - New Password field (obscure, toggle eye)
+   - Confirm Password field (obscure, toggle eye)
+   - Validation: min 8 chars, must match confirm password
+   - 'Reset Password' button -> call authService.resetPasswordAsync
+     -> on success: show success dialog 'Password reset successfully!' with OK button
+     -> OK button navigates to /role-select (clear all previous routes)
+     -> on error: show error snackbar
+
+When done, say exactly: 'Forgot Password flow complete. Paste Prompt 11 when ready.'
+
+
+PROMPT 11 — Flutter: Admin Screens
+PROMPT 11  — Flutter — Admin Home + Create Teacher + Create Parent + Register Student
+You are building Junior OSMS. You have read the Master Context.
+Prompts 7–10 are complete.
+
+TASK: Build all Admin screens.
+
+ASSETS AVAILABLE: school-img.png, teacher-img.png, parent-img.png, baby-Icon.png
+
+Generate ALL of the following completely:
+
+1. lib/data/services/admin_service.dart — all API calls for admin module
+
+2. lib/providers/admin_provider.dart — ChangeNotifier with:
+   State: isLoading, errorMessage, schoolInfo, schoolStats, userList, studentList
+   Methods: loadSchoolInfo, loadStats, createTeacher, createParent,
+   registerStudent, linkStudentToParent, loadUsers, loadStudents, searchUsers
+
+3. lib/features/admin/home/admin_home_screen.dart
+   - Scaffold with custom AppBar: 'Junior OSMS' title + school logo/icon
+   - Body (scrollable):
+     a) Welcome card: 'Hello, [AdminName]!' + school name + today's date
+        Blue gradient background, white text
+     b) Stats row: 3 mini cards — Teachers | Students | Parents — each with count
+        Loaded from adminProvider.loadStats() — show shimmer while loading
+     c) Quick Action Grid (2x2): 4 colorful cards:
+'Create Teacher' (blue, teacher icon)
+'Create Parent' (green, family icon)
+'Register Student' (purple, child icon)
+'User List' (orange, list icon)
+        Each card: icon + label, borderRadius 16, colored bg, tap navigates to screen
+
+4. lib/features/admin/users/create_teacher_screen.dart
+   - AppBar: 'Add New Teacher', back button
+   - Scrollable form:
+     Full Name*, Email*, Phone*, Password* (with eye toggle), Class* (dropdown:
+     Nursery/LKG/UKG/Playgroup), Section (dropdown: A/B/C)
+   - 'Create Teacher' button at bottom
+   - On success: show dialog with generated TeacherId in a highlighted box:
+'Teacher created successfully!\nTeacher ID: TCH-SCH001-003\nShare this ID with the teacher.'
+     Dialog has 'Copy ID' button and 'Done' button
+   - On error: show error snackbar
+
+5. lib/features/admin/users/create_parent_screen.dart
+   - Similar to create teacher but for parent
+   - Extra optional field: Student ID (to link at creation) with hint
+   - On success: show dialog with generated ParentId
+
+6. lib/features/admin/students/register_student_screen.dart
+   - Form: Full Name*, Date of Birth* (date picker — cannot select future date),
+     Gender* (dropdown), Class* (dropdown), Section (dropdown)
+     Parent ID (optional text field — to link parent at creation)
+   - On success: show dialog with generated StudentId
+
+GENERAL FORM RULES:
+- All forms use Form widget with GlobalKey<FormState> for validation
+- All required fields validated before submit
+- Loading overlay shown while API call in progress
+- Success dialog has dismiss -> navigate back to admin home
+
+When done, say exactly: 'Admin Home and Create screens complete. Paste Prompt 12 when ready.'
+
+
+PROMPT 12 — Flutter: Admin User List Screen
+PROMPT 12  — Flutter — Admin User List + Student List Screen
+You are building Junior OSMS. You have read the Master Context.
+Prompts 7–11 are complete.
+
+TASK: Build the Admin User List screen.
+
+Generate the following file completely:
+
+lib/features/admin/users/user_list_screen.dart
+
+SPECIFICATIONS:
+- AppBar: 'User Directory', back button, search icon (toggles search bar)
+- Tab Bar with 3 tabs: Teachers | Parents | Students
+
+TEACHERS TAB:
+- Class filter dropdown at top: 'All Classes' / Nursery / LKG / UKG / Playgroup
+- List of teacher cards: avatar circle (initials), Name, User ID badge, Phone, Class assigned
+- Active badge (green dot) or Inactive badge (red dot)
+- Tap card -> show bottom sheet with full teacher details + 'Deactivate' option
+
+PARENTS TAB:
+- List of parent cards: avatar (initials), Name, User ID, Phone,
+'Children: [child name(s)]' line
+- Tap -> show bottom sheet with parent details
+
+STUDENTS TAB:
+- List of student cards: avatar, Name, Class-Section badge, Age, Parent name
+- Tap -> show bottom sheet with full student details
+
+SEARCH (when search icon tapped):
+- TextField appears in AppBar
+- Searches across current tab's data by name, ID, or email
+- Filters list in real-time as user types
+
+EMPTY STATE:
+- If no users in a tab: show EmptyStateWidget with message 'No [teachers/parents/students] found'
+
+LOADING:
+- Show shimmer skeleton cards while loading
+
+DATA LOADING:
+- On tab change: load data for that tab if not already loaded
+- Pull-to-refresh on each tab
+
+When done, say exactly: 'User List screen complete. Paste Prompt 13 when ready.'
+
+
+PROMPT 13 — Flutter: Teacher Home + Birthday Screen
+PROMPT 13  — Flutter — Teacher Home Screen + Teacher Birthday Screen
+You are building Junior OSMS. You have read the Master Context.
+Prompts 7–12 are complete.
+
+TASK: Build Teacher Home screen and Teacher Birthday screen.
+
+ASSETS AVAILABLE: cake.png, happy.png, teacher-img.png
+
+Generate ALL of the following completely:
+
+1. lib/data/services/teacher_service.dart — birthday API calls
+
+2. lib/providers/teacher_provider.dart — ChangeNotifier:
+   State: teacherProfile, todayBirthdays, upcomingBirthdays, birthdaysIn3Days,
+   monthSummary, isLoading, errorMessage
+   Methods: loadProfile, loadTodayBirthdays, loadUpcomingBirthdays,
+   loadBirthdaysIn3Days, loadMonthSummary
+
+3. lib/features/teacher/home/teacher_home_screen.dart
+   - No AppBar (use custom top section)
+   - Pink-tinted background (#FFF0F5)
+   - TOP SECTION: greeting card:
+     Time-based greeting: 'Good Morning/Afternoon/Evening, [TeacherName]!'
+     Teacher's class and school name below. Pink gradient card.
+   - BIRTHDAY ALERT SECTION (show ONLY if todayBirthdays.isNotEmpty):
+     Animated card with cake emoji, 'Today is [Name]'s Birthday!'
+     If multiple: 'X students have birthdays today!' with all names
+'View All Birthdays' button -> navigate to birthday screen
+   - UPCOMING IN 3 DAYS badge (show if birthdaysIn3Days.isNotEmpty):
+     Small amber card: '[N] birthday(s) in the next 3 days'
+   - QUICK ACTIONS row: Birthday, Attendance (placeholder), Health Card (placeholder)
+     Each as a colored icon button with label
+   - Loading: shimmer while data loads
+
+4. lib/features/teacher/birthday/birthday_screen.dart
+   - AppBar: 'Birthdays', cake emoji in title
+   - TabBar with 3 tabs: Today | This Month | Summary
+
+   TODAY TAB:
+   - If no birthdays: show cake.png + 'No birthdays today' message
+   - If birthdays: list of BirthdayCard widgets:
+     Large colorful card: child avatar (initials in circle), Name (large bold),
+'Class [X] • Age [N]' subtitle, birthday date, confetti/star decoration
+     Card background: random pastel color per card
+
+   THIS MONTH TAB:
+   - List of upcoming birthdays this month (after today)
+   - BirthdayCard widget (slightly smaller than Today's)
+   - Shows 'In X days' badge on each card
+   - Empty state: 'No more birthdays this month'
+
+   SUMMARY TAB:
+   - 2 stat cards:
+'Birthdays Celebrated This Month: [N]' — green card
+'Upcoming Birthdays This Month: [N]' — amber card
+   - 'Total This Month: [N]' summary text
+
+When done, say exactly: 'Teacher screens complete. Paste Prompt 14 when ready.'
+
+
+PROMPT 14 — Flutter: Parent Home + Birthday Screen
+PROMPT 14  — Flutter — Parent Home Screen + Parent Birthday Screen
+You are building Junior OSMS. You have read the Master Context.
+Prompts 7–13 are complete.
+
+TASK: Build Parent Home screen and Parent Birthday screen.
+
+ASSETS AVAILABLE: cake.png, happy.png, parent-img.png, parent-star.png
+
+Generate ALL of the following completely:
+
+1. lib/data/services/parent_service.dart — all parent API calls
+
+2. lib/providers/parent_provider.dart — ChangeNotifier:
+   State: parentProfile, children (List<StudentModel>), selectedChild (StudentModel?),
+   isChildBirthdayToday, todayBirthdays, upcomingBirthdays, isLoading, errorMessage
+   Methods: loadProfile, loadChildren, selectChild(student), checkChildBirthday,
+   loadTodayBirthdays, loadUpcomingBirthdays
+
+3. lib/features/parent/home/parent_home_screen.dart
+   - Green-tinted background (#F0FDF4)
+   - TOP — CHILD SELECTOR (only if children.length > 1):
+     Horizontal scrollable row of child name chips/tabs
+     Selected child highlighted in green
+   - CHILD INFO CARD:
+     Large green gradient card: child photo (or avatar with initials),
+     Child's full name (large bold), Class-Section, Age, Student ID
+   - BIRTHDAY BANNER (show ONLY if isChildBirthdayToday == true):
+     Full-width animated banner: balloons + 'Happy Birthday [ChildName]!' text
+     Amber/yellow gradient, animated with flutter_animate (scale + fade in)
+     On tap: navigate to parent birthday screen
+   - QUICK TILES row (3 tiles):
+     Attendance: 'View Attendance' -> /attendance (placeholder)
+     Birthday: 'Birthdays' -> /parent/birthday
+     Health Card: 'Health Card' -> /health-card (placeholder)
+   - LOADING: shimmer on child info card while loading
+
+4. lib/features/parent/birthday/parent_birthday_screen.dart
+   - AppBar: 'Birthdays'
+   - If today IS child's birthday: show FULL-SCREEN celebration overlay ON ENTRY:
+     Dark semi-transparent overlay, Lottie animation (use network Lottie: confetti animation),
+'Happy Birthday [ChildName]!' in large white bold text, '[N] years old today!',
+'Tap anywhere to continue' hint. Tap dismisses overlay.
+   - MY CHILD section:
+     If single child: large birthday card — child name, 'Birthday: [date]', 'Age: [N]',
+'Days until next birthday: [N]' (or 'Today is their birthday!' if today)
+   - If multiple children: cards for each child
+   - SCHOOL BIRTHDAYS THIS MONTH section:
+     Heading 'Other Birthdays This Month'
+     List of other students (show name + class only — no personal details)
+     If none: 'No other birthdays this month'
+
+When done, say exactly: 'Parent screens complete. Paste Prompt 15 when ready.'
+
+
+PROMPT 15 — Flutter: All Profile + Logout Screens
+PROMPT 15  — Flutter — Profile Screens (Admin, Teacher, Parent) + Bottom Nav
+You are building Junior OSMS. You have read the Master Context.
+Prompts 7–14 are complete.
+
+TASK: Build all Profile screens and the Bottom Navigation Bar shell.
+
+Generate ALL of the following completely:
+
+1. lib/features/shared/widgets/app_bottom_nav.dart
+   Shared BottomNavigationBar widget with 5 items:
+   Index 0: Home (Icons.home_rounded)
+   Index 1: Attendance (Icons.check_circle_outline) -> placeholder screen
+   Index 2: Health Card (Icons.favorite_border) -> placeholder screen
+   Index 3: Birthday (Icons.cake_rounded)
+   Index 4: Profile (Icons.person_rounded)
+   Active icon: filled version, color based on role (blue/pink/green)
+   Uses StatefulShellRoute from go_router for proper tab state preservation
+
+2. lib/features/admin/profile/admin_profile_screen.dart
+   - Header card: blue gradient, admin avatar (initials), Name, 'School Admin' badge
+   - Info rows: User ID, Email, Phone, School Name, Member Since date
+   - School Info section: expandable card showing school address + phone + email
+   - Logout button: red outlined button at bottom
+   - Logout confirmation dialog: 'Are you sure you want to logout?' Yes/Cancel
+   - On logout confirm: call authProvider.logoutAsync() -> navigate to /role-select
+     (clear all routes — user cannot press back to go back to profile)
+
+3. lib/features/teacher/profile/teacher_profile_screen.dart
+   - Header card: pink gradient, teacher avatar, Name, 'Teacher' badge
+   - Info rows: User ID, Email, Phone, Assigned Class(es), School Name
+   - Logout button: same pattern as admin
+
+4. lib/features/parent/profile/parent_profile_screen.dart
+   - Header card: green gradient, parent avatar, Name, 'Parent' badge
+   - Info rows: User ID, Email, Phone, School Name
+   - MY CHILDREN section:
+     Card per child: child name, Class-Section, Student ID, Age
+   - Logout button: same pattern
+
+5. lib/features/shared/screens/attendance_placeholder_screen.dart
+   - Shows: time-lapse.png image, title 'Attendance', subtitle 'Coming soon...'
+   - Note text: 'This feature is being developed by your teammate.'
+
+6. lib/features/shared/screens/health_card_placeholder_screen.dart
+   - Shows: student-health-img.png, title 'Health Card', subtitle 'Coming soon...'
+
+When done, say exactly: 'Profile screens and Bottom Nav complete. Paste Prompt 16 when ready.'
+
+
+PROMPT 16 — Flutter: Empty + Error + Loading States + Shared Widgets
+PROMPT 16  — Flutter — All Shared Widgets + States + Admin Profile Edit
+You are building Junior OSMS. You have read the Master Context.
+Prompts 7–15 are complete.
+
+TASK: Build all remaining shared widgets and complete the Admin School Info edit flow.
+
+Generate ALL of the following completely:
+
+1. lib/features/shared/widgets/loading_overlay.dart
+   Full-screen semi-transparent overlay with CircularProgressIndicator + 'Please wait...'
+   Used by wrapping screen content: Stack -> children[content, if isLoading: LoadingOverlay]
+
+2. lib/features/shared/widgets/empty_state_widget.dart
+   Params: imagePath (optional), icon (optional), title, subtitle, actionLabel, onAction
+   Layout: centered column, image/icon, title, subtitle, optional action button
+
+3. lib/features/shared/widgets/error_state_widget.dart
+   Params: message, onRetry
+   Layout: error icon, message text, 'Try Again' button
+
+4. lib/features/shared/widgets/shimmer_list.dart
+   Reusable shimmer loading list: takes itemCount param, renders N shimmer cards
+   Use shimmer package. Cards: grey rounded rectangles of varying widths.
+
+5. lib/features/shared/widgets/info_row_widget.dart
+   Reusable row for profile screens: icon, label, value
+   Used in all 3 profile screens
+
+6. lib/features/admin/home/edit_school_screen.dart
+   - AppBar: 'Edit School Info', save button (top right)
+   - Pre-fills form with current school data from adminProvider
+   - Fields: School Name*, Address, Phone, Email
+   - On save: validate -> call adminService.updateSchoolInfo -> show success toast -> pop
+
+7. lib/core/utils/date_utils.dart (complete implementation):
+   - formatDate(DateTime) ->'March 24, 2025'
+   - formatShortDate(DateTime) ->'24 Mar'
+   - daysUntilBirthday(DateTime dob) -> int
+   - isBirthdayToday(DateTime dob) -> bool
+   - ageFromDob(DateTime dob) -> int
+   - timeBasedGreeting() ->'Good Morning' / 'Good Afternoon' / 'Good Evening'
+
+8. Update app_router.dart if needed to wire all screens into correct routes and shells.
+   Provide the complete final version of app_router.dart.
+
+When done, say exactly: 'Shared widgets complete. Paste Prompt 17 when ready.'
+
+
+PROMPT 17 — Final Polish + GitHub Setup + Troubleshooting Guide
+PROMPT 17  — Final Polish + GitHub + How to Run Guide
+You are building Junior OSMS. You have read the Master Context.
+Prompts 1–16 are complete. The app is functionally built.
+
+TASK: Final polish, integration checks, GitHub setup, and run guide.
+
+Generate ALL of the following completely:
+
+1. FINAL INTEGRATION CHECKLIST — Go through every item:
+   a) Verify app_router.dart has ALL routes wired correctly
+   b) Verify MultiProvider in main.dart includes ALL providers
+   c) Verify pubspec.yaml assets section declares all used image paths
+   d) Verify api_service.dart handles 401 -> auto logout correctly
+   e) Verify all screens dispose controllers properly (TextEditingController.dispose())
+   f) Verify no hardcoded colors or text styles (must use AppColors + AppTextStyles)
+   g) Output a table: Screen | File Path | Route Name | Provider Used
+
+2. HOW TO CHANGE THE BASE URL — Simple instructions:
+'Open lib/core/constants/app_constants.dart, find const baseUrl, change YOUR_LOCAL_IP
+   to your computer's local IP address. Find your IP: Windows: run ipconfig in CMD.
+   Your IP looks like 192.168.1.X. Final value: http://192.168.1.X:5000/api'
+
+3. GITHUB SETUP — Exact commands:
+   a) Create .gitignore for Flutter + .NET (provide complete content)
+   b) git init, git add ., git commit -m 'Initial: Junior OSMS v1.0'
+   c) git remote add origin [YOUR_REPO_URL], git push -u origin main
+   d) On office laptop: git clone [URL], flutter pub get, dotnet restore
+      Change baseUrl + appsettings.json connection string + run
+
+4. HOW TO RUN THE COMPLETE APP (step by step for beginner):
+   Step 1: Run the SQL script in SSMS
+   Step 2: Set up appsettings.json (connection string + Gmail app password)
+   Step 3: dotnet run inside JuniorOSMS.API folder
+   Step 4: Verify API running: open browser -> http://localhost:5000/swagger
+   Step 5: Find your PC's local IP (ipconfig)
+   Step 6: Update baseUrl in Flutter
+   Step 7: Connect Android phone via USB, enable Developer Options + USB Debugging
+   Step 8: flutter run
+   Step 9: Login with sample data — Admin: ADM-SCH001-001 / Admin@123
+
+5. COMMON PROBLEMS & SOLUTIONS table:
+   Problem | Likely Cause | Fix
+'Connection refused' in Flutter | Wrong IP or API not running | Check ipconfig, restart dotnet run
+'SocketException' | Phone not on same WiFi as PC | Connect phone to same network
+   API returns 401 on valid login | JWT secret mismatch | Check appsettings.json JwtSettings:Secret
+   OTP email not received | Gmail App Password wrong | Regenerate App Password, update appsettings
+   SQL error on stored procedure | Old DB script still running | Drop and recreate DB with new script
+   Flutter build fails | Package version conflict | Run flutter pub upgrade
+'Null check failed' crash | API returning null field | Check all model fromJson handle null with ?? 
+
+6. TEAMMATE HANDOFF NOTE — Text they can paste to teammates:
+'Hey! I've set up the shared database. Run the SQL script (juniorosms_db.sql) in SSMS.
+   The shared tables you need are: Students (StudentId, SchoolId, FullName, DateOfBirth,
+   ClassName, Section, PhotoUrl) and Users (UserId, SchoolId, UserType, FullName).
+   New table added: ParentStudents — links parents to students. Do not remove it.
+   JWT token format: { UserId, UserType, SchoolId, FullName }. Let me know if you need anything.'
+
+When done, say exactly:
+'ALL 17 PROMPTS COMPLETE. Junior OSMS is fully built. Run the app by following the guide in Prompt 17.'
+
+
+
+END OF JUNIOR OSMS BIBLE
+17 Prompts  •  1 Master Context  •  Complete Production-Ready App
+Good luck. You've got this. 🚀

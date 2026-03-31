@@ -1,0 +1,72 @@
+HEY!
+Our team has been assigned to make an mobile application( an app for playschools ).
+The app name is Junior OSMS ( Online School Managemnet System ).
+The app is majorly focused for parent and teacher, since the students(kids) won't be using it coz afterall it os for playschool.
+The main objective is that parents can engage with their childs school life or school hours and also teacher.
+And most importantly it should be very safe and secure.
+
+Now, the app name is Junior OSMS, and we have to build it using flutter, .NET Core(API), SSMS.
+
+What the app should have:
+->Onboarding screens as given by the design team.
+->Role selection screen: Admin(School), Teacher and Parent,
+->Login module.
+->Forgot Password module.
+-----------------------------------------------------------------------------------
+
+Now if the Admin logs in we will have:
+-> Home screen:
+	-School Information
+	-Teacher Creation: fill teacher's details, assign to the class, generate the teacher's id (User ID)
+	-Register student
+	-Parent Creation: fill details,link child/student, generate the teacher's id (User ID)
+	
+-> User list screen:
+	-class options
+	-list users(parent, teacher) based on the choosen class
+	-list all users
+	-list all students 
+
+-> Profile screen/logout screen: Info of admin, logout option
+-----------------------------------------------------------------------------------
+
+If the Teacher logs in we will have:
+-> Home screen:
+	-Teacher's information
+	-today's birthday
+	-birthdays in 3 days
+
+->Attendance module ( not my module, so ignore it )
+->Healthcard module ( again not mine, ignore it )
+->Birthday screen:
+	-Today's Birthdays
+	-Upcoming birthdays this month
+	-total birthdays passed this month
+	-total upcoming birthdays
+
+->Profile screen/logout screen: Teacher details, logout option
+-----------------------------------------------------------------------------------
+
+If Parent logs in we will have:
+	(I don't know how should we handle the case when a parent will have multiple children in same school?)
+-> Home screen:
+	-childs info
+	-birthday banner if today
+	-today's attendance status( ignore for now )
+
+->Attendance module (not mine)	
+->Healthcard module (not mine)
+->Birthday module: same as we have for teacher but since this is parent's app we can do/add something that feels interesting.
+->Profile screen/logout screen: Parent's info, child's details, logout option.
+
+-----------------------------------------------------------------------------------
+
+note: i have git, vs code, visual studio, ssms 20, android studio to run app on my mobile.
+WE HAVE 3 MEMBERS IN THE TEAM INCLUDING ME. NOW THE ATTENDANCE AND HEALTHCARD MODULE IS ASSIGNED TO OTHER TWO MEMBERS AND REST APP IS MINE.
+
+"NOW LISTEN CAREFULLY I HAVE TOLD YOU EVERYTHING I CAN ABOUT THE APP/PROJECT. NOW THERE ARE MANY THINGS THAT I HAVE NOT EXPAINED IN DETAIL COZ I CANNOT BECAUSE I HAVE NO IDEA ABOUT DEVELOPMENT, I HAVE TRIED TO BUILD THIS APP FEW TIMES USING CLAUDE BUT IT EITHER GOT CRASH OR THINGS GOT MESSY OR CLAUDE'S CHAT LIMIT GETS EXCEED OR THERE WERE MANY PROBLEMS YOU KNOW!. NOW I WANNA BUILD THIS APP(MY PART COMPLETELY TONIGHT) AND I NEED YOU HELP AS MUCH YOU CAN. I WANT IT PRODUCTION READY. AS I TOLD YOU THAT I TRIED TO BUILD IT USING CLAUDE BEFORE SO I HAVE THE DATABASE SCRIPT WITH ME THAT OTHER MEMBERS ARE ALSO USING I CAN SEND IT TO YOU SO YOU CAN ANALYSE IT AND DO SOME CHANGES IF NEEDED(BUT WHATEVER YOU DO PLEASE GIVE ME THE QUERY/SCRIPT FOR IT SO THE OTHER MEMBERS CAN ALSO CHANGE THERE DB). AND ALSO I HAVE THE DESIGN AND ASSETS GIVEN BY THE DESIGN TEAM I CAN ALSO SHARE THAT WITH YOU. NOTE THAT WE NEED AN ATTRACTIVE AND INTERESTING UI BECAUSE IT IS AN PLAYSCHOOL APP. I AM AGAIN MENTIONING THAT I DO NOT KNOW A LINE OF CODE SO YOU NEED TO HELP ME PROPERLY AND DO NOT GET HALLUCINATE LIKE FORGOTING WHAT YOU SAID OR MADE, I WANT YOU TO REMEBER EVERYTHING ABOUT THE PROJECT, SO EVEN IF WE DO SOME THING IN IT AFTER FEW DAYS THEN YOU SHOULD STILL BE UP TO DATE.  
+
+AND PLEASE NOTE THAT I AM ON MY HOME LAPTOP RIGHT NOW, ONCE WE COMPLETE THE APP I WANNA PUSH IT TO GITHUB OR SOMETHING SO THAT WHEN TOMRROW I REACH THE OFFICE I CAN GET THE APP ON MY OFFICE LAPTOP AND RUN IT AND IT SHOULD STILL RUN PERFECTLY."
+
+
+NOW IF YOU UNDERSTAND MY PROBLEMS, REQUIREMENTS, AND CONDITIONS THEN PLEASE LET ME KNOW AND BEFORE JUMPING TO PROJECT CREATION AND CODING PART. PLEASE FINALIZE EVERYTHING ABOUT THE APP example: the flow, the connections, security etc(i can't name everything because i do not know most of the things but i can just say that i want this app like most major apps are in terms of smooth functionality, security, privacy and interactivity), ust make it as professional as possible coz whtever things I am giving you or mentioning can be half-correct, coz i am not an experience person right now so build this as if you are the developer/engineer/designer/architect.

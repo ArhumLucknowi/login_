@@ -1,0 +1,16 @@
+{
+  "ExpandedNodes": [
+    "",
+    "\\Backend",
+    "\\Backend\\JuniorOSMS.API",
+    "\\Backend\\JuniorOSMS.API\\Data",
+    "\\Backend\\JuniorOSMS.API\\Helpers",
+    "\\Backend\\JuniorOSMS.API\\Middleware",
+    "\\Backend\\JuniorOSMS.API\\Models",
+    "\\Backend\\JuniorOSMS.API\\obj",
+    "\\Backend\\JuniorOSMS.API\\Properties",
+    "\\backup"
+  ],
+  "SelectedNode": "\\Backend\\JuniorOSMS.API\\Controllers\\AuthController.cs",
+  "PreviewInSolutionExplorer": false
+}

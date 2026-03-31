@@ -1,0 +1,38 @@
+Look man, right now I setting up the emulator, I am installing the sdk for creating the device pixel5 and It is taking a bit longer due to slow internet speed, so I don't wanna waste time on waiting for it to complete so I have an Idea to make sure whatever I have in the backend and flutter are completely correct and ready. So I want you check my whole backend code and flutter code and also I want you to give me the final script to run in ssms so that I will have the database as it should be.
+
+Now I have following things in my mind and I need your help for it:  
+
+
+
+
+
+Deleting the database and running the final DB script. And make sure the Database part is completely ready. So provide me the final script.
+
+
+
+Verify the whole backend and make sure whole backend is correct and working, check all APIs. Just let me know how should I send you the whole backend so you can go through whole backend code.
+
+
+
+Verify the whole flutter project, make sure each functionality or features are correct and working. And also make sure that there are all the validation are implemented correctly. Just let me know how should I send you the whole frontend so you can go through whole frontend code.
+
+
+
+Note that the app should have both the client-side and server-side validations.
+
+
+
+Please remember that I want the app that is as best as possible and as "standard" as possible.
+
+->I also want to understand the real data part of the app. I mean does the backend or developer will make admin credentials, store it in the DB and then admin when admin will create the user, he will create the password which will get saves in the DB using hash and salt and the backend will generate the ID, right?
+
+->When we are done with verifying everything(DB, backend, flutter). We need to make sure that we fill our DB with some enough real data for complete testing. (also by using the app, like creating user and doing other operations to make sure the app is finally ready).
+
+->I also wanna know about the forgot password module(I mean it should be fully functional and ready),  so since I am a kind of non-coder you will need to explain me about it, But keep this explanation thing for last once the app is completely build and ready.
+
+
+
+THIS IS ALL WHAT I WANT TO SAY, NOW PLEASE HELP ME TO MAKE THE FUCKING APP READY.
+
+
+

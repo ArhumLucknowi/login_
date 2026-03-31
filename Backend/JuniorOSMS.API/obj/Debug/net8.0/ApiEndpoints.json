@@ -1,0 +1,324 @@
+[
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.AdminController",
+    "Method": "CreateParent",
+    "RelativePath": "api/admin/create-parent",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "request",
+        "Type": "JuniorOSMS.API.Models.Requests.CreateParentRequest",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.AdminController",
+    "Method": "CreateTeacher",
+    "RelativePath": "api/admin/create-teacher",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "request",
+        "Type": "JuniorOSMS.API.Models.Requests.CreateTeacherRequest",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.AdminController",
+    "Method": "LinkParent",
+    "RelativePath": "api/admin/link-parent",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "request",
+        "Type": "JuniorOSMS.API.Models.Requests.LinkParentRequest",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.AdminController",
+    "Method": "RegisterStudent",
+    "RelativePath": "api/admin/register-student",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "request",
+        "Type": "JuniorOSMS.API.Models.Requests.RegisterStudentRequest",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.AdminController",
+    "Method": "GetSchool",
+    "RelativePath": "api/admin/school",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.AdminController",
+    "Method": "UpdateSchool",
+    "RelativePath": "api/admin/school",
+    "HttpMethod": "PUT",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "request",
+        "Type": "JuniorOSMS.API.Models.Requests.UpdateSchoolRequest",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.AdminController",
+    "Method": "GetStats",
+    "RelativePath": "api/admin/stats",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.AdminController",
+    "Method": "GetStudents",
+    "RelativePath": "api/admin/students",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.AdminController",
+    "Method": "GetUsers",
+    "RelativePath": "api/admin/users",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "type",
+        "Type": "System.String",
+        "IsRequired": false
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.AdminController",
+    "Method": "DeactivateUser",
+    "RelativePath": "api/admin/users/{userId}/deactivate",
+    "HttpMethod": "PUT",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "userId",
+        "Type": "System.String",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.AdminController",
+    "Method": "SearchUsers",
+    "RelativePath": "api/admin/users/search",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "q",
+        "Type": "System.String",
+        "IsRequired": false
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.AuthController",
+    "Method": "RequestOtp",
+    "RelativePath": "api/auth/forgot/request-otp",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "request",
+        "Type": "JuniorOSMS.API.Models.Requests.ForgotPasswordRequestOtp",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.AuthController",
+    "Method": "ResetPassword",
+    "RelativePath": "api/auth/forgot/reset",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "request",
+        "Type": "JuniorOSMS.API.Models.Requests.ForgotPasswordReset",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.AuthController",
+    "Method": "VerifyOtp",
+    "RelativePath": "api/auth/forgot/verify-otp",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "request",
+        "Type": "JuniorOSMS.API.Models.Requests.ForgotPasswordVerifyOtp",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.AuthController",
+    "Method": "Login",
+    "RelativePath": "api/auth/login",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "request",
+        "Type": "JuniorOSMS.API.Models.Requests.LoginRequest",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.AuthController",
+    "Method": "Logout",
+    "RelativePath": "api/auth/logout",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.BirthdayController",
+    "Method": "GetChildBirthday",
+    "RelativePath": "api/parent/birthdays/child",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.BirthdayController",
+    "Method": "GetParentToday",
+    "RelativePath": "api/parent/birthdays/today",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.BirthdayController",
+    "Method": "GetParentUpcoming",
+    "RelativePath": "api/parent/birthdays/upcoming",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.ParentController",
+    "Method": "GetChildren",
+    "RelativePath": "api/parent/children",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.BirthdayController",
+    "Method": "GetIn3Days",
+    "RelativePath": "api/teacher/birthdays/in3days",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.BirthdayController",
+    "Method": "GetSummary",
+    "RelativePath": "api/teacher/birthdays/summary",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.BirthdayController",
+    "Method": "GetToday",
+    "RelativePath": "api/teacher/birthdays/today",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.BirthdayController",
+    "Method": "GetUpcoming",
+    "RelativePath": "api/teacher/birthdays/upcoming",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "JuniorOSMS.API.Controllers.ProfileController",
+    "Method": "GetProfile",
+    "RelativePath": "api/users/profile",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  }
+]
